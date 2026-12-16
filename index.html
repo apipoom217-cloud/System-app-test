@@ -538,6 +538,289 @@ function resetAll(){if(!confirm('ล้างผังร้าน เชลล�
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 (async()=>{await DB.open();const d=await DB.get('state');if(d&&Array.isArray(d.shelves))S=d;renderMap()})();
+  /* ================= สแกน Layout v2 : หลายชั้น · หลายแผ่น · AI ================= */
+(function(){
+ $('fl').multiple=true;
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .lvg{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+ .lvg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700;cursor:pointer}
+ .lvg>summary::-webkit-details-marker{display:none}
+ .lvg>summary small{margin-left:auto;font-weight:600;font-size:12px}
+ .okc{color:#31c48d}.ngc{color:var(--hit)}
+ .li2{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);align-items:flex-start}
+ .li2.off{opacity:.4}
+ .li2 .ck{width:20px;height:20px;flex:none;margin-top:6px}
+ .li2 .bd{flex:1;min-width:0}
+ .li2 .cr{display:block;max-width:100%;height:30px;object-fit:contain;object-position:left;background:#fff;border-radius:4px;margin-bottom:4px}
+ .li2 input{padding:6px 8px;font-size:13px}
+ .g6{display:grid;grid-template-columns:.6fr .6fr 1fr .9fr 1.1fr 1.4fr;gap:5px;margin-top:5px}
+ .eng{font-size:12px;line-height:1.6;padding:9px 11px;border-radius:10px;background:#13233d;border:1px solid #24416d;margin-bottom:10px}
+ .eng a{color:var(--acc)}
+ </style>`);
+})();
+const pad2=n=>String(n).padStart(2,'0');
+const med=a=>{a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0};
+let LY=null;
+function lyNew(){LY={items:[],totals:{},shelf:'',sheets:0,engine:''}}
+
+/* ---------- เลือกไฟล์ ---------- */
+$('fl').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+ if(!LY||!document.querySelector('#lyRoot'))lyNew();runLayout(fs)};
+
+async function runLayout(files){
+ if(!Array.isArray(files))files=[files];
+ let root=document.querySelector('#lyRoot');
+ const md=root?root.closest('.mask'):modal(`<h3>📄 สแกน Layout</h3><div id="lyRoot"></div>`);
+ root=md.querySelector('#lyRoot');
+ let useAI=!!localStorage.getItem('sp_gkey');
+ for(let i=0;i<files.length;i++){
+  root.innerHTML=`<div class="lyimg"><img id="lyI"></div><div class="dim" style="margin-top:8px">แผ่นที่ ${LY.sheets+1} (${i+1}/${files.length}) · อ่านด้วย ${useAI?'🤖 AI':'📴 ออฟไลน์'}</div>
+   <div class="prog"><i id="lyBar"></i></div><div class="dim" id="lyMsg">กำลังเตรียม…</div>`;
+  md.querySelector('#lyI').src=URL.createObjectURL(files[i]);
+  const prog=(p,m)=>{const b=md.querySelector('#lyBar'),g=md.querySelector('#lyMsg');if(b)b.style.width=Math.round(p*100)+'%';if(g)g.textContent=m};
+  try{
+   let res;
+   if(useAI){try{res=await readAI(files[i],prog);LY.engine='AI'}
+    catch(err){toast('⚠️ AI ใช้ไม่ได้: '+err.message+' → ใช้แบบออฟไลน์แทน',4000);useAI=false}}
+   if(!res){res=await readOffline(files[i],prog);LY.engine=LY.engine==='AI'?'AI + ออฟไลน์':'ออฟไลน์'}
+   lyMerge(res);
+  }catch(err){
+   if(!LY.items.length){root.innerHTML=`<div style="color:var(--bad);margin:10px 0">⚠️ ${esc(err.message||err)}</div>
+    <div class="acts"><button class="btn-p" style="flex:1" onclick="$('fl').click()">📄 เลือกรูปใหม่</button><button onclick="closeAll()">ปิด</button></div>`;return}
+   toast('⚠️ แผ่นนี้อ่านไม่สำเร็จ: '+(err.message||err),3500);
+  }
+ }
+ lyReview(md);
+}
+
+/* ---------- รวมผลหลายแผ่น ---------- */
+function lyMerge(res){
+ if(res.shelf&&!LY.shelf)LY.shelf=res.shelf;
+ Object.assign(LY.totals,res.totals||{});
+ res.items.forEach(it=>{
+  if(it.tot&&!LY.totals[it.lv])LY.totals[it.lv]=it.tot;
+  const dup=it.lv&&it.pos&&LY.items.find(x=>x.lv===it.lv&&x.pos===it.pos);
+  if(dup){if(!dup.name&&it.name)Object.assign(dup,it);return}
+  LY.items.push(it)});
+ LY.sheets++;
+}
+
+/* ---------- อ่านด้วย AI (Gemini) ---------- */
+const AIPROMPT=`This photo is a Thai convenience-store shelf planogram label sheet: a grid of printed labels.
+Two kinds of labels:
+1) LEVEL HEADER: shows "ชั้นที่" and a big 2-digit number (e.g. 01). Its small line like "645 01/0/10" = shelf 645, level 01, total 10 products.
+2) PRODUCT LABEL: Thai product name on the top line (may end with a size like 54ก.), size at left (e.g. 54G.), big price at right (e.g. 50.00 บาท), and a small line like "4109192 645 01/2/10 1F" = product code 4109192, shelf 645, level 01, position 2 of 10, facing 1F. Then a barcode.
+Read EVERY product label. Copy Thai names exactly as printed (do not translate; keep prefixes like H, VT, @Goplana). Use the small code line for level/pos/total. If something is unreadable use "" — never invent.
+Return JSON only:
+{"shelf":"645","levels":[{"level":1,"total":10}],"items":[{"level":1,"pos":2,"total":10,"name":"ล็อตเตอร์ใส้ช็อก 54ก.","size":"54G","price":50,"code":"4109192","face":"1F"}]}`;
+async function readAI(file,prog){
+ const key=localStorage.getItem('sp_gkey'),model=localStorage.getItem('sp_gmodel')||'gemini-2.5-flash';
+ prog(.1,'กำลังเตรียมรูป…');
+ const data=toCanvas(await fileToImg(file),2200).toDataURL('image/jpeg',.9).split(',')[1];
+ let p=.15;const tm=setInterval(()=>{p=Math.min(.92,p+.03);prog(p,'🤖 AI กำลังอ่านป้าย… (ประมาณ 10–40 วินาที)')},800);
+ let r,j;
+ try{
+  r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{parts:[{text:AIPROMPT},{inline_data:{mime_type:'image/jpeg',data}}]}],
+    generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+  j=await r.json();
+ }catch(e){throw new Error('เชื่อมต่อ AI ไม่ได้ (ต้องต่ออินเทอร์เน็ต)')}finally{clearInterval(tm)}
+ if(!r.ok){const m=(j&&j.error&&j.error.message)||('HTTP '+r.status);
+  if(r.status===400&&/key/i.test(m))throw new Error('API key ไม่ถูกต้อง');
+  if(r.status===429)throw new Error('ใช้เกินโควตาฟรี รอสักพักแล้วลองใหม่');
+  if(r.status===404)throw new Error('ไม่พบโมเดล "'+model+'" ลองเปลี่ยนชื่อรุ่นในตั้งค่า AI');
+  throw new Error(m)}
+ const txt=((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'');
+ let o;try{o=JSON.parse(txt)}catch(e){throw new Error('AI ตอบกลับไม่เป็นรูปแบบที่อ่านได้')}
+ const totals={};(o.levels||[]).forEach(l=>{if(+l.level&&+l.total)totals[+l.level]=+l.total});
+ const items=(o.items||[]).map(x=>({lv:+x.level||0,pos:+x.pos||0,tot:+x.total||0,name:String(x.name||'').trim(),size:String(x.size||'').trim(),
+  price:x.price===''||x.price==null||isNaN(parseFloat(x.price))?'':parseFloat(x.price),code:String(x.code||'').replace(/\D/g,''),barcode:'',face:String(x.face||''),crop:''}));
+ if(!items.length)throw new Error('AI ไม่เจอป้ายสินค้าในรูป');
+ prog(1,'เสร็จแล้ว');
+ return{shelf:String(o.shelf||''),totals,items};
+}
+
+/* ---------- อ่านแบบออฟไลน์ (หาบรรทัดรหัส → ตัดอ่านทีละป้าย) ---------- */
+function cropC(cv,x,y,w,h,bw){
+ x=Math.max(0,x);y=Math.max(0,y);w=Math.max(4,Math.min(cv.width-x,w));h=Math.max(4,Math.min(cv.height-y,h));
+ const sc=clamp(72/h,1,4),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+ const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,x,y,w,h,0,0,c.width,c.height);
+ if(bw){const d=g.getImageData(0,0,c.width,c.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11,o=v>170?255:v<80?0:(v-80)*255/90;a[i]=a[i+1]=a[i+2]=o}g.putImageData(d,0,0)}
+ return c;
+}
+function resolveLoc(lv,rest,totals){
+ const p=String(rest||'').split('/').map(s=>s.trim()).filter(Boolean);
+ if(p.length>=2)return{pos:+p[0],tot:+p[p.length-1]};
+ const s=p[0]||'',t=totals[lv];
+ if(t){const ts=String(t);if(s.length>ts.length&&s.endsWith(ts))return{pos:+s.slice(0,-ts.length),tot:t}}
+ if(s.length===2)return{pos:+s[0],tot:+s[1]};
+ if(s.length===1)return{pos:+s,tot:t||0};
+ return{pos:0,tot:t||0};
+}
+function fixPrice(t){t=String(t).replace(/[^\d.]/g,'');if(!t)return'';
+ if(t.includes('.')){const v=parseFloat(t);return isNaN(v)?'':v}
+ if(t.length>=3&&t.endsWith('00'))return +t.slice(0,-2);return +t}
+async function bcFromCanvas(c){
+ try{await loadScript(LIB.zx);const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  const bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)));
+  return new ZXing.MultiFormatReader().decode(bmp,h).getText()}catch(e){return''}}
+async function readOffline(file,prog){
+ prog(.02,'กำลังโหลดตัวอ่านข้อความ (ครั้งแรกอาจนาน 1–2 นาที)…');
+ await loadScript(LIB.tess);
+ if(!WK)WK=await Tesseract.createWorker(['tha','eng'],1,{logger:m=>{OCRCB&&OCRCB(m)}});
+ const cv=toCanvas(await fileToImg(file),2600);
+ OCRCB=m=>{if(m.status==='recognizing text')prog(.05+m.progress*.3,'ขั้น 1/2 · หาตำแหน่งป้าย '+Math.round(m.progress*100)+'%')};
+ let r;
+ try{await WK.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});r=await WK.recognize(cv)}finally{OCRCB=null}
+ const totals={},votes={},anchors=[];
+ const HDR=/(\d{3,4})\s+(\d{2})\s*\/\s*0\s*\/?\s*(\d{1,2})(?!\d)/g;
+ for(const l of (r.data.lines||[])){
+  let h;HDR.lastIndex=0;
+  while((h=HDR.exec(l.text||''))){totals[+h[2]]=+h[3];votes[h[1]]=(votes[h[1]]||0)+1}
+  const ws=l.words||[];
+  ws.forEach((w,i)=>{
+   const t=String(w.text||'').replace(/[^\d]/g,'');if(t.length!==7)return;
+   const tail=ws.slice(i+1,i+5).map(x=>x.text).join(' ');
+   const m=tail.match(/(\d{3,4})\s*(\d{2})\s*\/\s*(\d{1,3}(?:\s*\/\s*\d{1,2})?)/);
+   const fm=tail.match(/(\d{1,2}F|TD|T)\b/i);
+   if(m)votes[m[1]]=(votes[m[1]]||0)+1;
+   anchors.push({code:t,b:w.bbox,lv:m?+m[2]:0,rest:m?m[3].replace(/\s/g,''):'',face:fm?fm[1].toUpperCase():''});
+  });
+ }
+ if(!anchors.length)throw new Error('หาป้ายสินค้าในรูปไม่เจอ ลองถ่ายให้ตรง สว่าง และเห็นทั้งแผ่น');
+ const shelf=Object.keys(votes).sort((a,b)=>votes[b]-votes[a])[0]||'';
+ const cw=med(anchors.map(a=>a.b.x1-a.b.x0)),ch=med(anchors.map(a=>a.b.y1-a.b.y0))||12;
+ const ys=anchors.map(a=>a.b.y0).sort((a,b)=>a-b),rows=[];
+ ys.forEach(y=>{if(!rows.length||y-rows[rows.length-1]>ch*1.5)rows.push(y)});
+ let H=med(rows.slice(1).map((y,i)=>y-rows[i]));
+ const dx=[];rows.forEach(ry=>{const xs=anchors.filter(a=>Math.abs(a.b.y0-ry)<ch*1.5).map(a=>a.b.x0).sort((a,b)=>a-b);
+  xs.slice(1).forEach((x,i)=>{const d=x-xs[i];if(d>cw)dx.push(d)})});
+ let W=med(dx);if(!W)W=cw*3.4;if(!H||H>W*1.2)H=W*.57;
+ const items=anchors.map(a=>{const loc=resolveLoc(a.lv,a.rest,totals);
+  return{lv:a.lv,pos:loc.pos,tot:loc.tot,name:'',size:'',price:'',code:a.code,barcode:'',face:a.face,crop:'',_a:a}});
+ const TH=/([\u0E00-\u0E7F])\s+(?=[\u0E00-\u0E7F])/g;
+ await WK.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+ for(let k=0;k<items.length;k++){
+  prog(.35+.4*k/items.length,`ขั้น 2/2 · อ่านชื่อสินค้า ${k+1}/${items.length}`);
+  const a=items[k]._a,L=a.b.x0-W*.04,y=a.b.y0-H*.82;
+  items[k].crop=cropC(cv,L,y,W*.98,H*.28,false).toDataURL('image/jpeg',.7);
+  let t='';try{t=(await WK.recognize(cropC(cv,L,y,W*.98,H*.28,true))).data.text||''}catch(e){}
+  t=t.replace(/[|_~^*=<>{}\[\]"“”]/g,' ').replace(TH,'$1').replace(/\s{2,}/g,' ').trim();
+  const sm=t.match(/(\d+(?:[.,]\d+)?)\s*(ก\.?|กรัม|g\.?|มล\.?|ml)\s*$/i);
+  items[k].name=t;items[k].size=sm?sm[1]+(/ม|ml/i.test(sm[2])?'ML':'G'):'';
+ }
+ await WK.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.'});
+ for(let k=0;k<items.length;k++){
+  prog(.75+.2*k/items.length,`ขั้น 2/2 · อ่านราคา ${k+1}/${items.length}`);
+  const a=items[k]._a,L=a.b.x0-W*.04;
+  try{items[k].price=fixPrice((await WK.recognize(cropC(cv,L+W*.42,a.b.y0-H*.6,W*.56,H*.52,true))).data.text)}catch(e){}
+ }
+ await WK.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});
+ for(let k=0;k<items.length;k++){
+  prog(.95+.05*k/items.length,`ลองอ่านบาร์โค้ด ${k+1}/${items.length}`);
+  const a=items[k]._a;items[k].barcode=await bcFromCanvas(cropC(cv,a.b.x0-W*.04,a.b.y1,W*.98,H*.22,false));
+  delete items[k]._a;
+ }
+ return{shelf,totals,items};
+}
+
+/* ---------- หน้าตรวจก่อนเพิ่ม ---------- */
+function lyReview(md){
+ const root=md.querySelector('#lyRoot');if(!root)return;
+ if(!S.shelves.length){root.innerHTML='<div class="dim">ยังไม่มีเชลล์บนผัง · วาดเชลล์ก่อน แล้วค่อยสแกน</div>';return}
+ LY.items.sort((a,b)=>(a.lv||99)-(b.lv||99)||(a.pos||99)-(b.pos||99));
+ const groups={};LY.items.forEach((it,i)=>{(groups[it.lv||0]=groups[it.lv||0]||[]).push(i)});
+ const keys=Object.keys(groups).map(Number).sort((a,b)=>(a||99)-(b||99));
+ const nm=s=>norm(s);
+ const match=LY.shelf&&(S.shelves.find(s=>nm(s.name)===nm(LY.shelf))||S.shelves.find(s=>nm(s.name).includes(nm(LY.shelf))));
+ const def=(match||SH(CUR)||S.shelves[0]).id;
+ root.innerHTML=`<div class="eng">อ่านด้วย <b>${esc(LY.engine)}</b> · ${LY.sheets} แผ่น · พบ <b>${LY.items.length}</b> รายการ ใน ${keys.filter(Boolean).length} ชั้น
+   ${LY.shelf?`· รหัสเชลล์บนกระดาษ <b>${esc(LY.shelf)}</b>${match?' ✅':' <span class="ngc">(ไม่พบเชลล์ชื่อนี้บนผัง)</span>'}`:''}
+   ${/ออฟไลน์/.test(LY.engine)?'<br>💡 ชื่อภาษาไทยยังไม่แม่น? <a href="#" onclick="event.preventDefault();openAI()">เปิดใช้ AI อ่าน Layout</a>':''}</div>
+  <div class="row"><div class="f"><label>ใส่ลงเชลล์</label><select id="lyS">${S.shelves.map(s=>`<option value="${s.id}" ${s.id===def?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+  <div class="f"><label>วิธีเพิ่ม</label><select id="lyM"><option value="rep">แทนที่ของเดิมในชั้นที่สแกน</option><option value="add">เพิ่มต่อท้ายของเดิม</option></select></div></div>
+  <label class="dim" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="lyBC" checked style="width:18px;height:18px">ถ้าอ่านบาร์โค้ดไม่ได้ ให้ใช้รหัสสินค้าเป็นบาร์โค้ด</label>
+  <div class="dim" style="margin-bottom:8px">ช่องเล็กเรียงตามนี้: ชั้น · ลำดับ · ขนาด · ราคา · รหัส · บาร์โค้ด</div>
+  ${keys.map(lv=>{const g=groups[lv],tot=LY.totals[lv]||Math.max(0,...g.map(i=>LY.items[i].tot||0));
+   const have=new Set(g.map(i=>LY.items[i].pos)),miss=tot?Array.from({length:tot},(_,k)=>k+1).filter(k=>!have.has(k)):[];
+   const st=!lv?'<span class="ngc">แก้ช่อง "ชั้น" ก่อนเพิ่ม</span>':tot?(miss.length?`<span class="ngc">${g.length}/${tot} · ขาดลำดับ ${miss.join(', ')}</span>`:`<span class="okc">${g.length}/${tot} ✅</span>`):g.length+' รายการ';
+   return `<details class="lvg" open><summary>${lv?'ชั้น '+pad2(lv):'❓ ไม่ทราบชั้น'}<small>${st}</small></summary>
+    ${g.map(i=>{const it=LY.items[i];return `<div class="li2 ${it.off?'off':''}" data-i="${i}"><input type="checkbox" class="ck" ${it.off?'':'checked'}><div class="bd">
+     ${it.crop?`<img class="cr" src="${it.crop}">`:''}
+     <input data-f="name" value="${esc(it.name)}" placeholder="ชื่อสินค้า">
+     <div class="g6"><input data-f="lv" value="${it.lv||''}" inputmode="numeric" placeholder="ชั้น"><input data-f="pos" value="${it.pos||''}" inputmode="numeric" placeholder="ลำดับ">
+     <input data-f="size" value="${esc(it.size)}" placeholder="ขนาด"><input data-f="price" value="${esc(it.price)}" inputmode="decimal" placeholder="ราคา">
+     <input data-f="code" value="${esc(it.code)}" inputmode="numeric" placeholder="รหัส"><input data-f="barcode" value="${esc(it.barcode)}" inputmode="numeric" placeholder="บาร์โค้ด"></div></div></div>`}).join('')}</details>`}).join('')}
+  <div class="acts"><button class="btn-p" style="flex:1" id="lyGo">➕ เพิ่มลงผัง</button><button id="lyMore">📄 เพิ่มแผ่นอีก</button><button id="lyX">ยกเลิก</button></div>`;
+ root.querySelectorAll('.li2 .ck').forEach(c=>c.onchange=()=>c.closest('.li2').classList.toggle('off',!c.checked));
+ root.querySelector('#lyMore').onclick=()=>{lySync(root);$('fl').click()};
+ root.querySelector('#lyX').onclick=()=>{LY=null;closeAll()};
+ root.querySelector('#lyGo').onclick=()=>lyApply(root);
+}
+function lySync(root){
+ root.querySelectorAll('.li2').forEach(r=>{const it=LY.items[+r.dataset.i];it.off=!r.querySelector('.ck').checked;
+  r.querySelectorAll('[data-f]').forEach(inp=>{const f=inp.dataset.f,v=inp.value.trim();
+   if(f==='lv'||f==='pos')it[f]=parseInt(v)||0;
+   else if(f==='price'){const p=v.replace(',','.');it.price=p===''||isNaN(+p)?'':+p}
+   else it[f]=v})});
+}
+function lyApply(root){
+ lySync(root);
+ const s=SH(root.querySelector('#lyS').value),rep=root.querySelector('#lyM').value==='rep',useCode=root.querySelector('#lyBC').checked;
+ const pick=LY.items.filter(x=>!x.off&&(x.name||x.code));
+ if(!pick.length)return toast('ยังไม่มีรายการที่ติ๊ก');
+ if(pick.some(x=>!x.lv))return toast('มีรายการที่ยังไม่ได้ใส่เลขชั้น');
+ const lvs=[...new Set(pick.map(x=>x.lv))].sort((a,b)=>a-b),maxLv=Math.min(30,lvs[lvs.length-1]);
+ const old=rep?lvs.reduce((a,lv)=>a+((s.levels[lv-1]||{items:[]}).items.length),0):0;
+ if(old&&!confirm(`จะแทนที่สินค้าเดิม ${old} รายการ ในชั้น ${lvs.map(pad2).join(', ')} ของ "${s.name}"\nยืนยันไหม?`))return;
+ while(s.levels.length<maxLv)s.levels.push({id:uid(),name:'',items:[]});
+ const oldImg={};allItems().forEach(x=>{if(x.p.code&&x.p.img)oldImg[x.p.code]=x.p.img});
+ lvs.forEach(lv=>{const L=s.levels[lv-1];if(!L)return;if(rep)L.items=[];
+  pick.filter(x=>x.lv===lv).sort((a,b)=>(a.pos||99)-(b.pos||99)).forEach(x=>L.items.push({id:uid(),
+   name:x.name||('รหัส '+x.code),size:x.size,price:x.price,code:x.code,barcode:x.barcode||(useCode?x.code:''),
+   img:oldImg[x.code]||'',face:x.face||'',pos:x.pos||''}))});
+ save();LY=null;closeAll();renderMap();openShelf(s.id);
+ toast(`✅ เพิ่ม ${pick.length} รายการ ลง ${lvs.length} ชั้น ของ "${s.name}"`,3200);
+}
+
+/* ---------- ตั้งค่า AI ---------- */
+function openAI(){
+ closeAll();
+ const md=modal(`<h3>🤖 AI อ่าน Layout (Gemini)</h3>
+  <div class="dim" style="line-height:1.8;margin-bottom:10px">อ่านภาษาไทยได้แม่นกว่าตัวอ่านออฟไลน์มาก<br>
+   1. เปิด <b>aistudio.google.com</b> แล้วล็อกอินด้วย Gmail<br>2. กด <b>Get API key → Create API key</b><br>3. คัดลอกคีย์มาวางด้านล่าง แล้วกดทดสอบ<br>
+   🔒 คีย์จะเก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในโค้ดบน GitHub</div>
+  <div class="f"><label>API key</label><input id="ak" type="password" value="${esc(localStorage.getItem('sp_gkey')||'')}" placeholder="AIza..."></div>
+  <div class="f"><label>รุ่นโมเดล</label><input id="am" value="${esc(localStorage.getItem('sp_gmodel')||'gemini-2.5-flash')}"></div>
+  <div id="ar" class="dim"></div>
+  <div class="acts"><button class="btn-p" style="flex:1" id="asv">บันทึก</button><button id="ats">🧪 ทดสอบ</button><button class="btn-d" id="adel">ลบคีย์</button></div>`);
+ const q=x=>md.querySelector('#'+x);
+ const put=()=>{localStorage.setItem('sp_gkey',q('ak').value.trim());localStorage.setItem('sp_gmodel',q('am').value.trim()||'gemini-2.5-flash')};
+ q('asv').onclick=()=>{put();closeAll();toast(q('ak').value.trim()?'✅ เปิดใช้ AI แล้ว':'ใช้ตัวอ่านออฟไลน์')};
+ q('adel').onclick=()=>{localStorage.removeItem('sp_gkey');closeAll();toast('ลบคีย์แล้ว · ใช้ตัวอ่านออฟไลน์')};
+ q('ats').onclick=async()=>{put();q('ar').textContent='กำลังทดสอบ…';
+  try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(localStorage.getItem('sp_gmodel'))}:generateContent?key=${encodeURIComponent(localStorage.getItem('sp_gkey'))}`,
+   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ตอบคำเดียวว่า OK'}]}]})});
+   const j=await r.json();q('ar').innerHTML=r.ok?'<span class="okc">✅ ใช้งานได้</span>':'<span style="color:var(--bad)">⚠️ '+esc((j.error&&j.error.message)||r.status)+'</span>'}
+  catch(e){q('ar').innerHTML='<span style="color:var(--bad)">⚠️ เชื่อมต่อไม่ได้</span>'}};
+}
+
+/* ---------- เมนูตั้งค่า (เพิ่มรายการใหม่) ---------- */
+function openMenu(){
+ const ai=!!localStorage.getItem('sp_gkey');
+ const md=modal(`<h3>⚙️ ตั้งค่า</h3>
+  <div class="f"><label>ชื่อร้าน</label><input id="m_n" value="${esc(S.name)}"></div>
+  <div class="dim" style="margin-bottom:12px">${S.shelves.length} เชลล์ · ${allItems().length} รายการสินค้า</div>
+  ${mi('📄','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
+  ${mi('🤖','AI อ่าน Layout',ai?'✅ เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
+  ${mi('🗺️','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
+  ${mi('⬇️','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
+  ${mi('⬆️','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
+  ${mi('🧹','ล้างข้อมูลทั้งหมด','','resetAll()')}`);
+ md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
+}
 </script>
 </body>
 </html>

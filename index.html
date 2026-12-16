@@ -821,6 +821,145 @@ function openMenu(){
   ${mi('🧹','ล้างข้อมูลทั้งหมด','','resetAll()')}`);
  md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
 }
+  /* ================= คัดลอกเชลล์ ================= */
+let STAMP=null;
+(function(){
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .stampbar{display:none;flex:none;align-items:center;gap:6px;padding:8px 10px;background:#2a1f0b;border-bottom:1px solid #6b4a12;font-size:12px;flex-wrap:wrap}
+ .stampbar.on{display:flex}.stampbar span{flex:1;min-width:160px}
+ .stampbar button.on{background:var(--acc);border-color:var(--acc)}
+ .cpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+ .cpg button{padding:12px 4px;font-size:14px}
+ </style><style id="stampCss"></style>`);
+ $('editBar').insertAdjacentHTML('afterend',`<div id="stampBar" class="stampbar"><span id="stampTx"></span>
+  <button class="sm" id="stRep" onclick="stampRepeat()">⏭ วางต่อระยะเดิม</button>
+  <button class="sm" onclick="stampUndo()">↩ ย้อน</button>
+  <button class="sm" id="stPan" onclick="PAN=!PAN;this.classList.toggle('on',PAN);renderMap()">✋ เลื่อนผัง</button>
+  <button class="sm btn-p" onclick="stopStamp()">เสร็จ</button></div>`);
+})();
+
+/* ---------- ตั้งชื่อรันเลขต่อ ---------- */
+function nextName(n){
+ const used=new Set(S.shelves.map(s=>String(s.name).trim()));
+ let cur=String(n||'เชลล์').trim();
+ for(let i=0;i<500;i++){
+  const m=cur.match(/^(.*?)(\d+)(\D*)$/);
+  cur=m?m[1]+String(+m[2]+1).padStart(m[2].length,'0')+m[3]:cur+' (2)';
+  if(!used.has(cur))return cur;
+ }
+ return cur;
+}
+function cloneShelf(src,x,y,withItems){
+ const s={id:uid(),name:nextName(src.name),x:clamp(x,0,100-src.w),y:clamp(y,0,100-src.h),w:src.w,h:src.h,
+  levels:src.levels.map(l=>({id:uid(),name:l.name||'',items:withItems?l.items.map(p=>({...p,id:uid()})):[]}))};
+ S.shelves.push(s);save();renderMap();return s;
+}
+const outOfMap=(s,x,y)=>x<-.01||y<-.01||x+s.w>100.01||y+s.h>100.01;
+
+/* ---------- หน้าต่างคัดลอก ---------- */
+function openCopy(id){
+ const s=SH(id);if(!s)return;closeAll();if(CUR)closeShelf();
+ const md=modal(`<h3>⧉ คัดลอก "${esc(s.name)}"</h3>
+  <div class="dim" style="margin-bottom:10px">ได้เชลล์ใหม่ขนาดเท่าเดิม ${s.levels.length} ชั้น · ชื่อถัดไป: <b>${esc(nextName(s.name))}</b></div>
+  <label class="dim" style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="cpI" style="width:18px;height:18px">คัดลอกสินค้าในชั้นไปด้วย (${cnt(s)} รายการ)</label>
+  <div class="dim" style="margin-bottom:6px">วางติดกับเชลล์นี้</div>
+  <div class="cpg"><span></span><button data-d="u">⬆️ บน</button><span></span>
+   <button data-d="l">⬅️ ซ้าย</button><button disabled>⧉</button><button data-d="r">➡️ ขวา</button>
+   <span></span><button data-d="d">⬇️ ล่าง</button><span></span></div>
+  <button class="btn-p" style="width:100%;padding:12px" id="cpT">👆 แตะวางเองบนผัง (วางได้หลายอัน)</button>`);
+ const wi=()=>md.querySelector('#cpI').checked;
+ md.querySelectorAll('.cpg button[data-d]').forEach(b=>b.onclick=()=>{
+  const d=b.dataset.d,x=s.x+(d==='r'?s.w:d==='l'?-s.w:0),y=s.y+(d==='d'?s.h:d==='u'?-s.h:0);
+  if(outOfMap(s,x,y))return toast('⚠️ ตรงนั้นเลยขอบผังแล้ว');
+  const w=wi();closeAll();startStamp(s.id,w);stampAt(x,y);
+ });
+ md.querySelector('#cpT').onclick=()=>{const w=wi();closeAll();startStamp(s.id,w);toast('แตะบนผังตรงที่จะวางสำเนา',2500)};
+}
+
+/* ---------- โหมดวางสำเนา ---------- */
+function startStamp(id,withItems){
+ if(!EDIT)toggleEdit();
+ PAN=false;$('stPan').classList.remove('on');
+ STAMP={src:id,first:id,wi:!!withItems,off:null,made:[]};
+ $('editBar').classList.remove('on');$('stampBar').classList.add('on');renderMap();stampUI();
+}
+function stampUI(){
+ if(!STAMP)return;const s=SH(STAMP.src);if(!s)return stopStamp();
+ $('stampTx').innerHTML=`⧉ <b>แตะบนผัง</b> เพื่อวางสำเนา "${esc(s.name)}" · แตะเชลล์อื่น = เปลี่ยนต้นแบบ · วางแล้ว ${STAMP.made.length} อัน`;
+ $('stRep').disabled=!STAMP.off;
+ $('stampCss').textContent=`#layer .sh[data-id="${s.id}"]{border-color:#f59e0b;background:rgba(245,158,11,.35);border-style:dashed}`;
+}
+function stopStamp(){
+ if(!STAMP)return;const n=STAMP.made.length;STAMP=null;PAN=false;
+ $('stampBar').classList.remove('on');$('stampCss').textContent='';
+ if(EDIT)$('editBar').classList.add('on');renderMap();if(n)toast('✅ คัดลอกแล้ว '+n+' เชลล์');
+}
+function stampAt(x,y){
+ const src=SH(STAMP.src),n=cloneShelf(src,x,y,STAMP.wi);
+ STAMP.off={dx:n.x-src.x,dy:n.y-src.y};STAMP.made.push(n.id);STAMP.src=n.id;stampUI();toast('✅ วาง '+n.name);
+}
+function stampRepeat(){
+ if(!STAMP||!STAMP.off)return;
+ const s=SH(STAMP.src),x=s.x+STAMP.off.dx,y=s.y+STAMP.off.dy;
+ if(outOfMap(s,x,y))return toast('⚠️ ตำแหน่งถัดไปเลยขอบผังแล้ว');
+ stampAt(x,y);
+}
+function stampUndo(){
+ if(!STAMP||!STAMP.made.length)return toast('ยังไม่มีอันที่วาง');
+ const id=STAMP.made.pop(),s=SH(id);
+ S.shelves=S.shelves.filter(x=>x.id!==id);
+ STAMP.src=STAMP.made.length?STAMP.made[STAMP.made.length-1]:STAMP.first;
+ save();renderMap();stampUI();toast('↩ ลบ '+(s?s.name:''));
+}
+
+/* ---------- แตะบนผังระหว่างโหมดวาง ---------- */
+MAP.addEventListener('pointerdown',e=>{
+ if(!STAMP)return;
+ e.stopImmediatePropagation();e.stopPropagation();if(!PAN)e.preventDefault();
+ const sx=e.clientX,sy=e.clientY,tgt=e.target.closest('.sh');
+ const off=()=>{document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',off,true)};
+ const up=ev=>{off();if(!STAMP||Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>10)return;
+  if(tgt){STAMP.src=tgt.dataset.id;STAMP.off=null;stampUI();return toast('ต้นแบบ: '+SH(STAMP.src).name)}
+  const r=$('layer').getBoundingClientRect(),s=SH(STAMP.src);
+  stampAt((ev.clientX-r.left)/r.width*100-s.w/2,(ev.clientY-r.top)/r.height*100-s.h/2);
+ };
+ document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',off,true);
+},true);
+$('layer').addEventListener('click',e=>{if(STAMP){e.stopImmediatePropagation();e.stopPropagation()}},true);
+
+/* ---------- ปุ่มแก้ผัง: ออกจากโหมดวางด้วย ---------- */
+function toggleEdit(){
+ if(!S.plan&&!EDIT)return toast('เลือกรูปแบบแปลนก่อน');
+ if(STAMP){STAMP=null;$('stampBar').classList.remove('on');$('stampCss').textContent=''}
+ EDIT=!EDIT;PAN=false;if(EDIT)clearSearch();
+ $('editBtn').classList.toggle('on',EDIT);$('editBar').classList.toggle('on',EDIT);
+ $('panBtn').classList.remove('on');$('panBtn').textContent='✋ เลื่อนผัง';
+ renderMap();if(EDIT)toast('ลากบนพื้นที่ว่างเพื่อสร้างเชลล์',2600);
+}
+
+/* ---------- ตั้งค่าเชลล์ (เพิ่มปุ่มคัดลอก) ---------- */
+function editShelfBox(id,isNew){
+ const s=SH(id);if(!s)return;
+ const md=modal(`<h3>${isNew?'🆕 เชลล์ใหม่':'⚙️ ตั้งค่าเชลล์'}</h3>
+  <div class="f"><label>ชื่อเชลล์ (แสดงในช่องบนผัง)</label><input id="b_n" value="${esc(s.name)}"></div>
+  <div class="f"><label>จำนวนชั้น</label><input id="b_l" type="number" min="1" max="20" inputmode="numeric" value="${s.levels.length}"></div>
+  <div class="dim">${cnt(s)} รายการในเชลล์นี้</div>
+  <div class="acts"><button class="btn-p" style="flex:1" id="b_sv">บันทึก</button><button id="b_cp">⧉ คัดลอก</button><button id="b_op">📦 เปิดเชลล์</button><button class="btn-d" id="b_del">ลบ</button></div>`);
+ const q=x=>md.querySelector('#'+x);
+ const apply=()=>{
+  const n=clamp(parseInt(q('b_l').value)||s.levels.length,1,20);
+  if(n<s.levels.length){const lost=s.levels.slice(n).reduce((a,l)=>a+l.items.length,0);
+   if(lost&&!confirm('ลดชั้นแล้ว สินค้า '+lost+' รายการในชั้นที่ถูกตัดจะหาย ยืนยันไหม?'))return false;s.levels=s.levels.slice(0,n)}
+  while(s.levels.length<n)s.levels.push({id:uid(),name:'',items:[]});
+  s.name=q('b_n').value.trim()||s.name;save();renderMap();if(CUR===id)renderShelf();return true};
+ q('b_sv').onclick=()=>{if(apply())closeAll()};
+ q('b_cp').onclick=()=>{if(apply())openCopy(id)};
+ q('b_op').onclick=()=>{if(apply()){closeAll();openShelf(id)}};
+ q('b_del').onclick=()=>{const n=cnt(s);
+  if(!confirm('ลบเชลล์ "'+s.name+'"'+(n?' และสินค้า '+n+' รายการ':'')+' ?'))return;
+  S.shelves=S.shelves.filter(x=>x.id!==id);save();closeAll();if(CUR===id)closeShelf();else renderMap()};
+ if(isNew)setTimeout(()=>{const i=q('b_n');i&&i.select()},60);
+}
 </script>
 </body>
 </html>

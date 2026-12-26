@@ -6,154 +6,289 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ผังร้าน">
-<title>Shelf Planner v2 (ทดลอง)</title>
+<title>Shelf Planner v2</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D0D10'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%235E9EFF'/%3E%3Crect x='5' y='15' width='10' height='11' rx='2' fill='%2300a650'/%3E%3Crect x='17' y='15' width='10' height='11' rx='2' fill='%23f58220'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0b0c0f;--panel:#14161b;--card:#1c1f26;--line:#2c3039;--txt:#f2f3f5;--dim:#8d929d;--acc:#4f9cff;--hit:#f59e0b;--bad:#f2555a}
+:root{
+  --bg:#0D0D10;
+  --panel:#171719;
+  --card:#222328;
+  --card-hi:#2B2D34;
+  --line:rgba(255,255,255,0.09);
+  --line-strong:rgba(255,255,255,0.16);
+  --txt:#F4F5F7;
+  --dim:#98A0AE;
+  --acc:#5E9EFF;
+  --acc-soft:rgba(94,158,255,0.16);
+  --acc-fg:#071324;
+  --hit:#F5A524;
+  --hit-soft:rgba(245,165,36,0.16);
+  --ok:#30C48D;
+  --ok-soft:rgba(48,196,141,0.16);
+  --bad:#F25F64;
+  --bad-soft:rgba(242,95,100,0.16);
+  --price:#FFD27A;
+  --shadow:0 12px 32px rgba(0,0,0,0.48);
+  --stripe:linear-gradient(90deg,rgba(245,130,32,0.92) 0 33.3%,rgba(0,166,80,0.92) 33.3% 66.6%,rgba(238,28,37,0.92) 66.6%);
+}
+:root[data-theme="contrast"]{
+  --bg:#111318;
+  --panel:#1A1E26;
+  --card:#252B36;
+  --card-hi:#303745;
+  --line:rgba(255,255,255,0.16);
+  --line-strong:rgba(255,255,255,0.28);
+  --txt:#FFFFFF;
+  --dim:#B8C1D1;
+  --acc:#60A5FA;
+  --acc-soft:rgba(96,165,250,0.2);
+  --hit:#FBBF24;
+  --hit-soft:rgba(251,191,36,0.2);
+}
+:root[data-theme="seven"]{
+  --bg:#0E1210;
+  --panel:#151B17;
+  --card:#1E2721;
+  --card-hi:#28342C;
+  --line:rgba(255,255,255,0.1);
+  --line-strong:rgba(0,166,80,0.36);
+  --acc:#22C55E;
+  --acc-soft:rgba(34,197,94,0.18);
+  --acc-fg:#041A0C;
+  --hit:#F58220;
+  --hit-soft:rgba(245,130,32,0.18);
+  --stripe:linear-gradient(90deg,#f58220 0 34%,#00a650 34% 67%,#ee1c25 67%);
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
-body{color:var(--txt);font:15px/1.45 -apple-system,"SF Pro Text","Helvetica Neue",sans-serif;display:flex;flex-direction:column}
-button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.35}
-.btn-p{background:var(--acc);border-color:var(--acc);color:#04101f;font-weight:700}
-.btn-d{background:#3a1f24;border-color:#5b2b31;color:#ffb3b6}
-.sm{padding:6px 10px;font-size:13px}
-input,select,textarea{font:inherit;width:100%;background:#08090c;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none}
-input:focus,select:focus{border-color:var(--acc)}
-.top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:16px;white-space:nowrap;max-width:28vw;overflow:hidden;text-overflow:ellipsis}
-.sbox{flex:1;display:flex;gap:6px;min-width:0}
-.sbox input{padding:8px 14px;border-radius:999px}
-.ib{flex:none;width:40px;height:40px;padding:0;font-size:18px;display:flex;align-items:center;justify-content:center}
-.ib.on{background:var(--acc);border-color:var(--acc)}
-.editbar{display:none;flex:none;align-items:center;gap:8px;padding:8px 10px;background:#13233d;border-bottom:1px solid #24416d;font-size:12px}
-.editbar.on{display:flex}.editbar span{flex:1}
-.results{display:none;flex:none;max-height:45vh;overflow:auto;background:var(--panel);border-bottom:1px solid var(--line);padding:0 8px 8px}
+body{color:var(--txt);font:15px/1.45 -apple-system,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .16s ease,border-color .16s ease,opacity .16s ease}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;pointer-events:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.ui-ic{flex:none;display:block}
+.tnum{font-variant-numeric:tabular-nums}
+.btn-p{background:var(--acc);border-color:var(--acc);color:var(--acc-fg);font-weight:700}
+.btn-d{background:var(--bad-soft);border-color:rgba(242,95,100,.35);color:#ffb3b6}
+.sm{padding:7px 11px;font-size:13px;min-height:36px}
+input,select,textarea{font:inherit;width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line-strong);border-radius:12px;padding:10px 12px;outline:none;transition:border-color .16s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+.top-stripe{position:relative;flex:none;height:2px;width:100%;background:var(--stripe);z-index:20}
+.top{flex:none;position:relative;z-index:18;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:15px;white-space:nowrap;max-width:28vw;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.sbox{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.sbox input{padding:9px 14px;border-radius:999px;min-height:42px;background:var(--bg);border-color:var(--line-strong);font-size:14px}
+.ib{flex:none;width:42px;height:42px;padding:0;font-size:17px;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.ib.on{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+.editbar{display:none;flex:none;align-items:center;gap:8px;padding:8px 10px;background:#132138;border-bottom:1px solid rgba(94,158,255,.32);font-size:12px;z-index:17}
+.editbar.on{display:flex}.editbar span{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.results{display:none;flex:none;max-height:54vh;overflow:auto;background:var(--panel);border-bottom:1px solid var(--line-strong);padding:0 10px 10px;z-index:16;box-shadow:var(--shadow)}
 .results.on{display:block}
-.rh{display:flex;align-items:center;gap:8px;padding:8px 4px;position:sticky;top:0;background:var(--panel);z-index:1}
+.rh{display:flex;align-items:center;gap:8px;padding:10px 2px 8px;position:sticky;top:0;background:var(--panel);z-index:1}
 .rh small{color:var(--dim)}.rh button{margin-left:auto}
-.ri{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;cursor:pointer}
+.ri{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:background-color .15s ease}
 .ri:active{background:var(--card)}
-.rth{width:46px;height:46px;flex:none;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px}
+.rth{width:46px;height:46px;flex:none;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rth.has-img{background:#fff}
 .rth img{width:100%;height:100%;object-fit:contain}
-.rtx{min-width:0}.rtx b{display:block;font-size:14px}.rtx small{display:block;font-size:12px;color:var(--dim)}.rtx .loc{color:var(--hit)}
-details.ocr summary{font-size:12px;color:var(--acc);margin-top:8px}
-details.ocr pre{white-space:pre-wrap;font-size:11px;color:var(--dim);max-height:140px;overflow:auto}
-#wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;position:relative;background:#e9ebef}
+.cat-ic{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:inherit;background:color-mix(in srgb,var(--cc,#5E9EFF) 18%,transparent);color:var(--cc,#93c5fd)}
+.rtx{min-width:0;flex:1}.rtx b{display:block;font-size:14px;font-weight:700}.rtx small{display:block;font-size:12px;color:var(--dim)}.rtx .loc{color:var(--hit)}
+details.ocr summary{font-size:12px;color:var(--acc);margin-top:8px;cursor:pointer}
+details.ocr pre{white-space:pre-wrap;font-size:12px;color:var(--dim);max-height:140px;overflow:auto}
+#wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;position:relative;background:#e9ebef;padding-bottom:92px}
+body.has-peek #wrap{padding-bottom:54vh}
 #map{position:relative;width:100%;margin:0 auto}
 #planImg{display:block;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #layer{position:absolute;inset:0}
 #map.editing{touch-action:none}
-.sh{position:absolute;border:2px solid rgba(79,156,255,.95);background:rgba(79,156,255,.2);border-radius:4px;display:flex;align-items:center;justify-content:center;container-type:size;overflow:hidden;cursor:pointer;transition:opacity .15s;user-select:none;-webkit-user-select:none}
-.sh .nm{font-weight:800;color:#0b2a5b;font-size:clamp(7px,26cqmin,20px);text-align:center;line-height:1.1;padding:1px;word-break:break-word}
+.sh{position:absolute;border:2px solid rgba(79,156,255,.92);background:rgba(79,156,255,.18);border-radius:6px;display:flex;align-items:center;justify-content:center;container-type:size;overflow:visible;cursor:pointer;transition:opacity .15s ease,transform .22s cubic-bezier(.34,1.45,.64,1),background-color .18s ease,border-color .18s ease,box-shadow .18s ease;user-select:none;-webkit-user-select:none}
+.sh .nm{font-weight:800;color:#0b2a5b;font-size:clamp(8px,26cqmin,18px);text-align:center;line-height:1.1;padding:1px 2px;word-break:break-word;overflow:hidden;max-width:100%;max-height:100%}
 .sh.vert .nm{writing-mode:vertical-rl}
-.sh.hit{background:rgba(245,158,11,.5);border-color:var(--hit);animation:pl 1.2s infinite}
-@keyframes pl{50%{box-shadow:0 0 0 4px rgba(245,158,11,.45)}}
-.sh.dim{opacity:.3}
+.sh.hit{background:rgba(245,165,36,.48);border-color:var(--hit);animation:pl 1.2s infinite;z-index:2}
+.sh.peeked{background:rgba(245,165,36,.88);border-color:#92400e;transform:scale(1.05);z-index:5;box-shadow:0 6px 18px rgba(245,158,11,.45)}
+.sh.peeked .nm{color:#2b1400}
+@keyframes pl{50%{box-shadow:0 0 0 4px rgba(245,165,36,.45)}}
+.sh.dim{opacity:.28}
 .sh.draft{border-style:dashed;pointer-events:none}
-.cnt{position:absolute;top:1px;right:2px;font-size:clamp(6px,14cqmin,11px);font-style:normal;font-weight:700;background:#0b2a5b;color:#fff;border-radius:6px;padding:0 4px}
-.rz{position:absolute;right:0;bottom:0;width:16px;height:16px;background:var(--acc);border-radius:4px 0 2px 0}
-.zoom{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:15}
-.zoom button{width:46px;height:46px;border-radius:50%;font-size:22px;padding:0;background:rgba(20,22,27,.92)}
-#empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
-.emp{max-width:420px;text-align:center;background:var(--panel);border:2px dashed var(--line);border-radius:20px;padding:28px 22px}
-.emp h2{margin:8px 0 6px;font-size:20px}.emp p{color:var(--dim);font-size:13px;margin:0 0 16px}
+.cnt{position:absolute;top:1px;right:2px;font-size:clamp(7px,14cqmin,11px);font-style:normal;font-weight:700;background:#0b2a5b;color:#fff;border-radius:6px;padding:0 4px;font-variant-numeric:tabular-nums;line-height:1.35}
+.rz{position:absolute;right:0;bottom:0;width:12px;height:12px;background:var(--acc);border-radius:4px 0 3px 0}
+.zoom{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:15}
+.zoom button{width:46px;height:46px;border-radius:50%;padding:0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line-strong);box-shadow:var(--shadow)}
+#empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:var(--bg);padding-bottom:92px}
+.emp{max-width:420px;text-align:center;background:var(--panel);border:1px solid var(--line-strong);border-radius:24px;padding:28px 22px;box-shadow:var(--shadow)}
+.emp-ic{width:64px;height:64px;margin:0 auto 10px;border-radius:18px;background:var(--acc-soft);border:1px solid rgba(94,158,255,.3);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.emp h2{margin:6px 0 6px;font-size:20px}.emp p{color:var(--dim);font-size:13px;margin:0 0 16px;line-height:1.6}
 .page{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
 .page.on{display:flex}
-.back{background:none;border:none;color:var(--acc);font-size:16px;padding:6px}
+.back{background:none;border:none;color:var(--acc);font-size:15px;font-weight:600;padding:6px 8px;min-height:42px}
 .ptitle{flex:1;text-align:center;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.pbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
 .lv{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:12px}
 .lvh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .lvh b{font-size:15px}.lvh span{color:var(--acc);font-size:13px;font-weight:600}
-.lvh em{font-style:normal;font-size:11px;color:var(--dim);background:var(--card);padding:1px 8px;border-radius:999px}
+.lvh em{font-style:normal;font-size:12px;color:var(--dim);background:var(--card);padding:1px 8px;border-radius:999px}
 .lvh small{color:var(--dim);margin-left:auto;font-size:12px}
 .prow{display:flex;gap:9px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-.pc{flex:none;width:120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;cursor:pointer}
-.pim{width:76px;height:76px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:32px;margin-bottom:4px}
+.pc{flex:none;width:124px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;cursor:pointer}
+.pim{width:76px;height:76px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:4px}
+.pim.has-img{background:#fff}
 .pim img{width:100%;height:100%;object-fit:contain}
 .pc b{font-size:12px;line-height:1.25;max-height:30px;overflow:hidden;width:100%;word-break:break-word}
-.pc small{font-size:11px;color:var(--dim)}
-.pc .pr{font-size:13px;font-weight:800;color:#ffd27a}
-.pc code{font-size:10px;color:var(--dim)}
-.pc.add{justify-content:center;border-style:dashed;color:var(--acc);font-size:28px;min-height:176px}
+.pc small{font-size:12px;color:var(--dim)}
+.pc .pr{font-size:13px;font-weight:800;color:var(--price);font-variant-numeric:tabular-nums}
+.pc code{font-size:11px;color:var(--dim)}
+.pc.add{justify-content:center;border:1.5px dashed rgba(94,158,255,.45);background:transparent;color:var(--acc);min-height:176px}
 .pc.add span{font-size:12px;font-weight:700}
 .pc.flash{animation:fl 1.2s 3}
 @keyframes fl{50%{box-shadow:0 0 0 3px var(--hit);border-color:var(--hit)}}
-.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50}
-.sheet{width:100%;max-width:680px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
-.grab{width:40px;height:5px;border-radius:3px;background:#3a3d46;margin:2px auto 10px}
-.sheet h3{margin:0 0 12px;font-size:18px}
+/* ---- Modal & Morphing Sheet ---- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{width:100%;max-width:680px;max-height:89vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line-strong);border-bottom:none;border-radius:24px 24px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.22,1,.36,1);transition:height .28s cubic-bezier(.22,1,.36,1);box-shadow:0 -14px 42px rgba(0,0,0,.55)}
+.sheet.dragging{transition:none}
+.sheet-body{padding-top:2px}
+.sheet-body.morph-in{animation:morphIn .22s cubic-bezier(.22,1,.36,1)}
+@keyframes morphIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes up{from{transform:translateY(42px);opacity:0}}
+.grab-hit{padding:10px 0 12px;cursor:grab;touch-action:none;display:flex;justify-content:center;position:sticky;top:0;background:var(--panel);z-index:4}
+.grab{width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,.22)}
+.sheet h3{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
 .f{margin-bottom:11px}.f label{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
 .row{display:flex;gap:9px}.row>*{flex:1;min-width:0}
-.inl{display:flex;gap:8px}.inl input{flex:1}.inl button{flex:none}
+.inl{display:flex;gap:8px;align-items:center}.inl input{flex:1}.inl button{flex:none}
 .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .dim{color:var(--dim);font-size:12px}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
-.kv span:first-child{color:var(--dim);font-size:12px;white-space:nowrap}.kv span:last-child{font-weight:600;text-align:right}
-.mi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;margin-bottom:8px;border-radius:12px}
-.mi em{font-style:normal;font-size:22px;width:30px;text-align:center;flex:none}
-.mi b{display:block;font-size:15px}.mi small{display:block;font-size:12px;color:var(--dim);font-weight:400}
-.phb{width:140px;height:140px;margin:0 auto 4px;border-radius:20px;background:var(--card);border:2px dashed #3a4566;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;cursor:pointer;font-size:12px;color:var(--dim);text-align:center}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv span:first-child{color:var(--dim);font-size:12px;white-space:nowrap}.kv span:last-child{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.mi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;justify-content:flex-start;padding:12px;margin-bottom:8px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.mi em{font-style:normal;width:36px;height:36px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.mi>span{flex:1;min-width:0;text-align:left}.mi b{display:block;font-size:14px}.mi small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+.mi-chev{color:var(--dim);display:flex;flex:none}
+.phb{width:140px;height:140px;margin:0 auto 4px;border-radius:20px;background:var(--card);border:2px dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;cursor:pointer;font-size:12px;color:var(--dim);text-align:center}
 .phb.has{border-style:solid;border-color:var(--line);background:#fff}
 .phb img{width:100%;height:100%;object-fit:contain}
-.phb em{font-style:normal;font-size:34px;line-height:1}
-.link{display:block;margin:0 auto 10px;background:none;border:none;color:var(--dim);font-size:12px}
-.pdi{width:170px;height:170px;margin:0 auto 10px;background:#fff;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:60px}
+.phb em{font-style:normal;color:var(--acc);display:flex}
+.link{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px auto 6px;background:none;border:none;color:var(--dim);font-size:12px;padding:6px 10px}
+.pdi{width:160px;height:160px;margin:0 auto 10px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pdi.has-img{background:#fff}
 .pdi img{width:100%;height:100%;object-fit:contain}
-.big{text-align:center;font-size:24px;font-weight:800;color:#ffd27a;margin:4px 0 8px}
-.bcw{background:#fff;border-radius:12px;padding:8px;text-align:center;margin-top:12px}
+.big{text-align:center;font-size:24px;font-weight:800;color:var(--price);margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.bcw{background:#fff;border-radius:14px;padding:10px;text-align:center;margin-top:12px}
 .bcw svg{max-width:100%;height:auto}
-.prog{height:8px;background:var(--card);border-radius:4px;overflow:hidden;margin:10px 0 6px}
+.prog{height:6px;background:var(--card);border-radius:999px;overflow:hidden;margin:10px 0 6px}
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-.lyimg img{width:100%;max-height:160px;object-fit:contain;border-radius:10px;background:#fff}
+.lyimg img{width:100%;max-height:160px;object-fit:contain;border-radius:12px;background:#fff}
 .ly{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
 .ly.off{opacity:.4}
 .ly .ck{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}
 .ly .ck input{width:20px;height:20px;flex:none;margin:0}
-.ly .ck small{font-size:11px;color:var(--dim);word-break:break-word}
+.ly .ck small{font-size:12px;color:var(--dim);word-break:break-word}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .g4 input,.ly .ln{padding:7px;font-size:13px}
-.hint{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#24262d;border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:13px;z-index:90;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.hint{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--card-hi);border:1px solid var(--line-strong);color:var(--txt);padding:9px 16px;border-radius:999px;font-size:13px;z-index:90;opacity:0;transition:opacity .2s ease,bottom .22s ease;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--shadow)}
 .hint.on{opacity:1}
+body.has-ord-float .hint{bottom:calc(154px + env(safe-area-inset-bottom))}
+body.has-peek .hint{bottom:calc(52vh + 12px)}
+/* ---- Floating Pill Dock & Contextual FAB ---- */
+.dock-wrap{position:fixed;left:0;right:0;bottom:0;z-index:22;pointer-events:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+body.has-peek .dock-wrap{transform:translateY(115%);opacity:0}
+.bnav{pointer-events:auto;position:relative;flex:1;max-width:430px;display:flex;align-items:center;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line-strong);box-shadow:var(--shadow)}
+.dock-pill{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--card-hi);border:1px solid rgba(255,255,255,.1);transition:transform .34s cubic-bezier(.32,1.18,.56,1),width .34s cubic-bezier(.32,1.18,.56,1);pointer-events:none}
+.bnav button{position:relative;z-index:1;flex:1;min-width:0;background:none;border:none;border-radius:999px;height:48px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:12px;font-weight:500;transition:color .2s ease,transform .15s ease}
+.bnav button:active{transform:scale(.94)}
+.bnav button.on{color:var(--txt);font-weight:700}
+.bnav i{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:0 5px;min-width:18px;height:18px;line-height:18px;text-align:center;display:none;font-variant-numeric:tabular-nums;border:1.5px solid var(--panel)}
+.bnav i.on{display:block}
+.ctx-fab{pointer-events:auto;flex:none;height:56px;min-width:56px;padding:0 16px;border-radius:999px;background:var(--acc);color:var(--acc-fg);border:none;font-size:13px;font-weight:800;box-shadow:0 10px 26px color-mix(in srgb,var(--acc) 36%,transparent);transition:transform .26s cubic-bezier(.32,1.35,.52,1),opacity .18s ease,background-color .2s ease;white-space:nowrap}
+.ctx-fab.pop{transform:scale(.82);opacity:.5}
+/* ---- Non-blocking Peek Sheet ---- */
+.peek-sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:680px;max-height:82vh;z-index:26;background:var(--panel);border:1px solid var(--line-strong);border-bottom:none;border-radius:24px 24px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;transform:translateY(105%);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,height .28s cubic-bezier(.22,1,.36,1);padding:0 14px calc(14px + env(safe-area-inset-bottom))}
+.peek-sheet.open{transform:translateY(0);opacity:1;pointer-events:auto}
+.peek-sheet.dragging{transition:none}
+.peek-inner{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1;padding-bottom:4px}
+.peek-inner.morph-in{animation:morphIn .22s cubic-bezier(.22,1,.36,1)}
+.peek-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.peek-hd-tx{flex:1;min-width:0}.peek-hd-tx b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.peek-hd-tx small{color:var(--dim);font-size:12px}
+.peek-list{display:flex;flex-direction:column;gap:7px;max-height:30vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.peek-row{width:100%;justify-content:flex-start;text-align:left;padding:9px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);gap:10px}
+.peek-row:active{background:var(--card-hi)}
+.peek-row .rtx b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek-tags{display:flex;align-items:center;gap:5px;flex:none}
+.p-tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.p-tag.rs{background:var(--hit-soft);color:var(--price);border:1px solid rgba(245,165,36,.3)}
+.p-tag.ex{background:var(--bad-soft);color:#ffadb0;border:1px solid rgba(242,95,100,.3)}
+.mk-badges{position:absolute;left:-5px;top:-6px;display:flex;gap:2px;pointer-events:none;z-index:3}
+.mk-dot{width:13px;height:13px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mk-dot.ex{background:var(--bad)}.mk-dot.rs{background:var(--hit);color:#1a0d00}
+.pbody .acts button{white-space:nowrap;font-size:13px;padding:9px 8px}
+/* ---- Theme selector inside Settings ---- */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.theme-btn{flex-direction:column;gap:4px;padding:9px 6px;font-size:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim)}
+.theme-btn.on{border-color:var(--acc);background:var(--acc-soft);color:var(--txt);font-weight:700}
+.sw-row{display:flex;gap:3px}.sw-row i{width:12px;height:12px;border-radius:4px;border:1px solid rgba(255,255,255,.2);display:block}
 </style>
 </head>
 <body>
 
+<div class="top-stripe" aria-hidden="true"></div>
 <header class="top">
   <div class="brand" id="brand">ผังร้าน</div>
   <div class="sbox">
-    <input id="q" type="search" placeholder="🔍 ค้นหา ชื่อ / รหัส / บาร์โค้ด" oninput="doSearch()" onkeydown="if(event.key==='Enter')this.blur()">
-    <button class="ib" onclick="$('fs').click()" title="ค้นหาด้วยรูป">📷</button>
+    <input id="q" type="search" placeholder="ค้นหา ชื่อ / รหัส / บาร์โค้ด" oninput="doSearch()" onkeydown="if(event.key==='Enter')this.blur()">
+    <button class="ib" onclick="$('fs').click()" title="ค้นหาด้วยรูป" aria-label="ค้นหาด้วยรูป"></button>
   </div>
-  <button class="ib" id="editBtn" onclick="toggleEdit()" title="แก้ผัง">✏️</button>
-  <button class="ib" onclick="openMenu()" title="ตั้งค่า">⚙️</button>
+  <button class="ib" id="editBtn" onclick="toggleEdit()" title="แก้ผัง" aria-label="แก้ผัง"></button>
+  <button class="ib" id="cfgBtn" onclick="openMenu()" title="ตั้งค่า" aria-label="ตั้งค่า"></button>
 </header>
 <div id="results" class="results"></div>
 <div id="editBar" class="editbar">
-  <span>✏️ <b>โหมดแก้ผัง</b> · ลากพื้นที่ว่าง = สร้างเชลล์ · ลากเชลล์ = ย้าย · ลากมุมฟ้า = ปรับขนาด · แตะ = ตั้งชื่อ</span>
-  <button class="sm" id="panBtn" onclick="togglePan()">✋ เลื่อนผัง</button>
+  <span id="editBarTx"><b>โหมดแก้ผัง</b> · ลากว่าง=สร้าง · ลากเชลล์=ย้าย · มุม=ปรับขนาด · แตะ=ตั้งชื่อ</span>
+  <button class="sm" id="panBtn" onclick="togglePan()">เลื่อนผัง</button>
   <button class="sm btn-p" onclick="toggleEdit()">เสร็จ</button>
 </div>
 
 <main id="wrap">
   <div id="map"><img id="planImg" alt="" draggable="false"><div id="layer"></div></div>
   <div id="empty"><div class="emp">
-    <div style="font-size:48px">🗺️</div>
+    <div class="emp-ic" id="empIc"></div>
     <h2>เริ่มจากรูปแบบแปลนร้าน</h2>
     <p>เลือกรูปแบบแปลน แล้ววาดกรอบทับเชลล์แต่ละตัว<br>ตั้งชื่อเรียกได้เองทุกเชลล์</p>
-    <button class="btn-p" onclick="$('fp').click()">🖼️ เลือกรูปแบบแปลน</button>
+    <button class="btn-p" onclick="$('fp').click()">เลือกรูปแบบแปลน</button>
   </div></div>
 </main>
-<div class="zoom" id="zoomBox"><button onclick="zoom(1)">＋</button><button onclick="zoom(-1)">−</button></div>
+<section id="tabv" class="tabv"></section>
+<div class="zoom" id="zoomBox"><button id="zmIn" onclick="zoom(1)" aria-label="ขยาย">+</button><button id="zmOut" onclick="zoom(-1)" aria-label="ย่อ">−</button></div>
+
+<aside id="peekSheet" class="peek-sheet" aria-hidden="true">
+  <div class="grab-hit" id="peekGrab"><div class="grab"></div></div>
+  <div id="peekInner" class="peek-inner"></div>
+</aside>
+
+<div id="ordFloat" class="ord-float" aria-live="polite"></div>
+
+<div class="dock-wrap" id="dockWrap">
+  <nav class="bnav" id="bnav" aria-label="เมนูหลัก">
+    <div class="dock-pill" id="dockPill"></div>
+    <button data-t="map" class="on"><span class="bnav-ic"></span><span>ผังร้าน</span></button>
+    <button data-t="exp"><span class="bnav-ic"></span><span>หมดอายุ</span><i id="bd-exp"></i></button>
+    <button data-t="rs"><span class="bnav-ic"></span><span>เติมของ</span><i id="bd-rs"></i></button>
+    <button data-t="ord"><span class="bnav-ic"></span><span>สั่งของ</span><i id="bd-ord"></i></button>
+  </nav>
+  <button type="button" id="ctxFab" class="ctx-fab" onclick="runCtxFab()" aria-label="ปุ่มลัดประจำหน้า">
+    <span id="ctxFabIc" style="display:inline-flex"></span>
+    <span id="ctxFabLbl">สแกน</span>
+  </button>
+</div>
 
 <section id="page" class="page">
+  <div class="top-stripe" aria-hidden="true"></div>
   <div class="top">
-    <button class="back" onclick="closeShelf()">‹ ผังร้าน</button>
+    <button class="back" id="pgBack" onclick="closeShelf()">‹ ผังร้าน</button>
     <b class="ptitle" id="pTitle"></b>
-    <button class="ib" onclick="$('fl').click()" title="สแกน Layout">📄</button>
-    <button class="ib" onclick="editShelfBox(CUR)" title="ตั้งค่าเชลล์">⚙️</button>
+    <button class="ib" id="pgScan" onclick="$('fl').click()" title="สแกน Layout" aria-label="สแกน Layout"></button>
+    <button class="ib" id="pgCfg" onclick="editShelfBox(CUR)" title="ตั้งค่าเชลล์" aria-label="ตั้งค่าเชลล์"></button>
   </div>
   <div id="pBody" class="pbody"></div>
 </section>
@@ -164,12 +299,83 @@ details.ocr pre{white-space:pre-wrap;font-size:11px;color:var(--dim);max-height:
 <input type="file" id="fi" hidden>
 <div class="hint" id="hint"></div>
 
+
 <script>
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function toast(m,ms){const h=$('hint');h.textContent=m;h.classList.add('on');clearTimeout(h.t);h.t=setTimeout(()=>h.classList.remove('on'),ms||2000)}
+
+/* ---------- THEME + SVG ICONS ---------- */
+const getTheme=()=>{try{const t=localStorage.getItem('sp2_theme');return(t==='contrast'||t==='seven')?t:'linear'}catch(e){return'linear'}};
+function setTheme(t){
+ const v=(t==='contrast'||t==='seven')?t:'linear';
+ try{localStorage.setItem('sp2_theme',v)}catch(e){}
+ if(v==='linear')document.documentElement.removeAttribute('data-theme');
+ else document.documentElement.dataset.theme=v;
+ document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.th===v));
+}
+setTheme(getTheme());
+
+const IC={
+ home:'<path d="M3 9.5 12 2l9 7.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
+ search:'<circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4-4"/>',
+ mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+ scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M6 12h12"/>',
+ barcode:'<path d="M4 5v14M7.5 5v14M11 5v14M14 5v14M17 5v14M20 5v14"/>',
+ cam:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.5"/>',
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+ map:'<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+ box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+ cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ check:'<polyline points="20 6 9 17 4 12"/>',
+ chevL:'<polyline points="15 18 9 12 15 6"/>',
+ chevR:'<polyline points="9 18 15 12 9 6"/>',
+ arrowR:'<path d="M5 12h14"/><polyline points="13 6 19 12 13 18"/>',
+ arrowU:'<path d="M12 19V5"/><polyline points="6 11 12 5 18 11"/>',
+ arrowD:'<path d="M12 5v14"/><polyline points="18 13 12 19 6 13"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h5"/>',
+ copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+ spark:'<path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/>',
+ pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ hand:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8a6 6 0 0 0 12 0v-3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+ alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',
+ undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+ store:'<path d="M3 9l1.5-5h15L21 9"/><path d="M5 9v11h14V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/>',
+ more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+ key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+ repeat:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
+};
+const ico=(n,s=18)=>`<svg class="ui-ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.box}</svg>`;
+const CAT_IC={
+ drink:'<path d="M8 2h8l-1 20H9L8 2z"/><path d="M9 8h6"/>',
+ milk:'<path d="M8 2h8l1 5v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7l1-5z"/><path d="M7 11h10"/>',
+ ready:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M12 7v12M3 13h9"/>',
+ snack:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="11" cy="15" r="1"/>',
+ noodle:'<path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M7 8c1-2 2-2 3 0s2 2 3 0 2-2 3 0"/>',
+ dry:'<path d="M9 3h6l1 4v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V7l1-4Z"/><path d="M8 12h8"/>',
+ personal:'<path d="M10 3h4v3h-4z"/><rect x="7" y="6" width="10" height="15" rx="3"/><path d="M12 6V3"/>',
+ household:'<ellipse cx="12" cy="7" rx="6" ry="3"/><path d="M6 7v10c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><ellipse cx="12" cy="7" rx="2" ry="1"/>',
+ ice:'<path d="m7 11 5 11 5-11"/><path d="M6 11a6 6 0 1 1 12 0Z"/>',
+ bakery:'<path d="M5 17a7 7 0 0 1 14 0H5Z"/><path d="M9 12v5M15 12v5"/>',
+ health:'<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/>',
+ other:IC.box
+};
+function catIcon(p,sz=20){const k=p&&p.cat&&CAT_IC[p.cat]?p.cat:'other';return`<svg class="ui-ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_IC[k]}</svg>`}
 
 /* ---------- STORAGE (IndexedDB เก็บรูปได้เยอะ) ---------- */
 const DB={db:null,
@@ -179,8 +385,8 @@ const DB={db:null,
   if(!this.db){try{return res(JSON.parse(localStorage.getItem('sp2_'+k)))}catch(e){return res(null)}}
   const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})},
  set(k,v){return new Promise(res=>{
-  if(!this.db){try{localStorage.setItem('sp2_'+k,JSON.stringify(v))}catch(e){toast('⚠️ พื้นที่เก็บข้อมูลเต็ม')}return res()}
-  const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>{toast('⚠️ บันทึกไม่สำเร็จ');res()}})}
+  if(!this.db){try{localStorage.setItem('sp2_'+k,JSON.stringify(v))}catch(e){toast('พื้นที่เก็บข้อมูลเต็ม')}return res()}
+  const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>{toast('บันทึกไม่สำเร็จ');res()}})}
 };
 
 let S={name:'ร้านของฉัน',plan:null,shelves:[]},EDIT=false,PAN=false,CUR=null,HITS=null,Z=1,DR=null,svT;
@@ -190,7 +396,7 @@ const defLevels=n=>Array.from({length:n||5},()=>({id:uid(),name:'',items:[]}));
 function allItems(){const out=[];S.shelves.forEach(s=>s.levels.forEach((lv,li)=>lv.items.forEach((p,idx)=>out.push({s,li,idx,p}))));return out}
 const findP=pid=>allItems().find(x=>x.p.id===pid);
 const cnt=s=>s.levels.reduce((a,l)=>a+l.items.length,0);
-let thumb=p=>p&&p.img?`<img src="${p.img}">`:catEmoji(p);
+let thumb=(p,sz=21)=>{if(p&&p.img)return`<img src="${p.img}" alt="">`;const c=catOf(p);return`<span class="cat-ic" style="--cc:${c[2]}">${catIcon(p,sz)}</span>`};
 const priceTxt=p=>p.price===''||p.price==null?'':'฿'+p.price;
 
 /* ---------- LIBRARIES ---------- */
@@ -263,9 +469,9 @@ function toggleEdit(){
  if(!S.plan&&!EDIT)return toast('เลือกรูปแบบแปลนก่อน');
  EDIT=!EDIT;PAN=false;if(EDIT)clearSearch();
  $('editBtn').classList.toggle('on',EDIT);$('editBar').classList.toggle('on',EDIT);
- $('panBtn').classList.remove('on');$('panBtn').textContent='✋ เลื่อนผัง';
+ $('panBtn').classList.remove('on');$('panBtn').innerHTML=ico('hand',15)+'<span>เลื่อนผัง</span>';
  renderMap();if(EDIT)toast('ลากบนพื้นที่ว่างเพื่อสร้างเชลล์',2600)}
-function togglePan(){PAN=!PAN;$('panBtn').classList.toggle('on',PAN);$('panBtn').textContent=PAN?'✏️ กลับไปวาด':'✋ เลื่อนผัง';renderMap()}
+function togglePan(){PAN=!PAN;$('panBtn').classList.toggle('on',PAN);$('panBtn').innerHTML=PAN?ico('edit',15)+'<span>กลับไปวาด</span>':ico('hand',15)+'<span>เลื่อนผัง</span>';renderMap()}
 function zoom(d){const w=$('wrap'),m=$('map');
  const cx=(w.scrollLeft+w.clientWidth/2)/m.offsetWidth,cy=(w.scrollTop+w.clientHeight/2)/m.offsetHeight;
  Z=clamp(Z+d*.5,1,4);m.style.width=(Z*100)+'%';
@@ -302,19 +508,93 @@ function endDrag(cancel){
 }
 MAP.addEventListener('pointerup',()=>endDrag(false));
 MAP.addEventListener('pointercancel',()=>endDrag(true));
-$('layer').addEventListener('click',e=>{const el=e.target.closest('.sh');if(!el)return;
- if(!EDIT)openShelf(el.dataset.id);else if(PAN)editShelfBox(el.dataset.id)});
+$('layer').addEventListener('click',e=>{const el=e.target.closest('.sh');if(!el||STAMP)return;
+ if(!EDIT)openPeek(el.dataset.id);else if(PAN)editShelfBox(el.dataset.id)});
+let _wt=null;
+$('wrap').addEventListener('pointerdown',e=>{
+ if(!$('q').value.trim()&&!HITS&&$('results').classList.contains('on'))clearSearch();
+ _wt={x:e.clientX,y:e.clientY,onSh:!!e.target.closest('.sh')};
+});
+$('wrap').addEventListener('pointerup',e=>{
+ if(!_wt)return;const d=Math.abs(e.clientX-_wt.x)+Math.abs(e.clientY-_wt.y),onSh=_wt.onSh;_wt=null;
+ if(!onSh&&d<8&&typeof PEEK==='object'&&PEEK.sid&&!EDIT&&!STAMP)closePeek();
+});
 
 $('fp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('กำลังโหลดแบบแปลน…');
  try{const r=await compress(f,2400,.85,'image/jpeg');S.plan={img:r.url,w:r.w,h:r.h};save();renderMap();if(!EDIT)toggleEdit()}
- catch(_){toast('⚠️ เปิดรูปไม่สำเร็จ')}};
+ catch(_){toast('เปิดรูปไม่สำเร็จ')}};
 
-/* ---------- SHEET ---------- */
-function modal(html){const d=document.createElement('div');d.className='mask';d.t0=Date.now();
- d.innerHTML='<div class="sheet"><div class="grab"></div>'+html+'</div>';
- d.addEventListener('click',e=>{if(e.target===d&&Date.now()-d.t0>400)d.remove()});document.body.appendChild(d);return d}
-const closeAll=()=>document.querySelectorAll('.mask').forEach(x=>x.remove());
-const mi=(ic,t,sub,act)=>`<button class="mi" onclick="${act}"><em>${ic}</em><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
+/* ---------- SHEET + MORPH + DRAG DISMISS ---------- */
+const isReducedMotion=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function morphElHeight(el,updateFn){
+ if(!el||isReducedMotion()){updateFn();return}
+ clearTimeout(el._mhT);
+ const h0=el.getBoundingClientRect().height;
+ el.style.height='auto';
+ updateFn();
+ const maxPx=window.innerHeight*0.89;
+ const h1=Math.min(el.getBoundingClientRect().height,maxPx);
+ if(Math.abs(h1-h0)<2){el.style.height='';return}
+ el.style.height=h0+'px';
+ void el.offsetHeight;
+ el.style.height=h1+'px';
+ el._mhT=setTimeout(()=>{el.style.height=''},310);
+}
+function attachDragDismiss(handle,target,onDismiss){
+ if(!handle||!target||handle._ddBound)return;handle._ddBound=true;
+ let sy=0,dy=0,drag=false;
+ handle.addEventListener('pointerdown',e=>{
+  drag=true;sy=e.clientY;dy=0;target.classList.add('dragging');
+  try{handle.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ handle.addEventListener('pointermove',e=>{
+  if(!drag)return;dy=Math.max(0,e.clientY-sy);
+  target.style.transform=`translateY(${dy}px)`;
+ });
+ const done=()=>{
+  if(!drag)return;drag=false;target.classList.remove('dragging');
+  if(dy>=72){target.style.transform='';onDismiss()}
+  else target.style.transform='';
+ };
+ handle.addEventListener('pointerup',done);
+ handle.addEventListener('pointercancel',done);
+}
+let _oscCleanup=null;
+function modal(html,opts){
+ opts=opts||{};
+ if(opts.morph&&!opts.isScanner){
+  const cur=document.querySelector('.mask:not(.scanner-mask)');
+  if(cur){
+   const sheet=cur.querySelector('.sheet'),body=cur.querySelector('.sheet-body');
+   if(cur._onClose){const oc=cur._onClose;cur._onClose=null;oc()}
+   cur._onClose=opts.onClose||null;
+   morphElHeight(sheet,()=>{
+    body.innerHTML=html;
+    body.classList.remove('morph-in');
+    void body.offsetWidth;
+    body.classList.add('morph-in');
+   });
+   sheet.scrollTop=0;
+   return cur;
+  }
+ }
+ const d=document.createElement('div');
+ d.className='mask'+(opts.isScanner?' scanner-mask':'');
+ d.t0=Date.now();
+ d._onClose=opts.onClose||null;
+ d.innerHTML='<div class="sheet"><div class="grab-hit"><div class="grab"></div></div><div class="sheet-body">'+html+'</div></div>';
+ const dismiss=()=>{if(d._onClose){const oc=d._onClose;d._onClose=null;oc()}d.remove()};
+ d.addEventListener('click',e=>{if(e.target===d&&Date.now()-d.t0>350)dismiss()});
+ attachDragDismiss(d.querySelector('.grab-hit'),d.querySelector('.sheet'),dismiss);
+ document.body.appendChild(d);
+ return d;
+}
+const closeAll=()=>{
+ if(_oscCleanup){_oscCleanup();_oscCleanup=null}
+ document.querySelectorAll('.mask').forEach(x=>{if(x._onClose){const oc=x._onClose;x._onClose=null;oc()}x.remove()});
+};
+const mi=(ic,t,sub,act)=>`<button class="mi" onclick="${act}"><em>${IC[ic]?ico(ic,19):ic}</em><span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span><i class="mi-chev">${ico('chevR',16)}</i></button>`;
+
 
 /* ---------- SHELF BOX ---------- */
 function editShelfBox(id,isNew){
@@ -531,10 +811,10 @@ function exportData(){
  a.download='shelf-planner-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('สำรองข้อมูลแล้ว')}
 $('fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const d=JSON.parse(String(r.result).replace(/^\uFEFF/,''));if(!d||!Array.isArray(d.shelves))throw 0;
-  S=d;save();clearSearch();if(CUR)closeShelf();renderMap();toast('✅ นำเข้าสำเร็จ · '+S.shelves.length+' เชลล์')}
-  catch(_){toast('⚠️ ไฟล์ไม่ใช่ข้อมูลสำรองของแอปนี้')}};r.readAsText(f)};
+  S=d;save();clearSearch();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(typeof ORD_ZERO!=='undefined')ORD_ZERO=[];if(CUR)closeShelf();renderMap();toast('นำเข้าสำเร็จ · '+S.shelves.length+' เชลล์')}
+  catch(_){toast('ไฟล์ไม่ใช่ข้อมูลสำรองของแอปนี้')}};r.readAsText(f)};
 function resetAll(){if(!confirm('ล้างผังร้าน เชลล์ และสินค้าทั้งหมดในเครื่องนี้?'))return;
- S={name:'ร้านของฉัน',plan:null,shelves:[]};save();closeAll();clearSearch();if(CUR)closeShelf();if(EDIT)toggleEdit();renderMap()}
+ S={name:'ร้านของฉัน',plan:null,shelves:[]};save();closeAll();clearSearch();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(typeof ORD_ZERO!=='undefined')ORD_ZERO=[];if(CUR)closeShelf();if(EDIT)toggleEdit();renderMap()}
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 (async()=>{await DB.open();const d=await DB.get('state');if(d&&Array.isArray(d.shelves))S=d;else loadDemo(true);renderMap()})();
@@ -787,54 +1067,53 @@ function lyApply(root){
 
 /* ---------- ตั้งค่า AI ---------- */
 function openAI(){
- closeAll();
- const md=modal(`<h3>🤖 AI อ่าน Layout (Gemini)</h3>
+ const md=modal(`<h3>${ico('spark',19)} AI อ่าน Layout (Gemini)</h3>
   <div class="dim" style="line-height:1.8;margin-bottom:10px">อ่านภาษาไทยได้แม่นกว่าตัวอ่านออฟไลน์มาก<br>
    1. เปิด <b>aistudio.google.com</b> แล้วล็อกอินด้วย Gmail<br>2. กด <b>Get API key → Create API key</b><br>3. คัดลอกคีย์มาวางด้านล่าง แล้วกดทดสอบ<br>
-   🔒 คีย์จะเก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในโค้ดบน GitHub</div>
+   คีย์จะเก็บไว้ในเครื่องนี้เท่านั้น ไม่ได้อยู่ในโค้ดบน GitHub</div>
   <div class="f"><label>API key</label><input id="ak" type="password" value="${esc(localStorage.getItem('sp_gkey')||'')}" placeholder="AIza..."></div>
   <div class="f"><label>รุ่นโมเดล</label><input id="am" value="${esc(localStorage.getItem('sp_gmodel')||'gemini-2.5-flash')}"></div>
   <div id="ar" class="dim"></div>
-  <div class="acts"><button class="btn-p" style="flex:1" id="asv">บันทึก</button><button id="ats">🧪 ทดสอบ</button><button class="btn-d" id="adel">ลบคีย์</button></div>`);
+  <div class="acts"><button class="btn-p" style="flex:1" id="asv">บันทึก</button><button id="ats">${ico('spark',15)} ทดสอบ</button><button class="btn-d" id="adel">ลบคีย์</button><button onclick="openMenu()">กลับ</button></div>`,{morph:true});
  const q=x=>md.querySelector('#'+x);
  const put=()=>{localStorage.setItem('sp_gkey',q('ak').value.trim());localStorage.setItem('sp_gmodel',q('am').value.trim()||'gemini-2.5-flash')};
- q('asv').onclick=()=>{put();closeAll();toast(q('ak').value.trim()?'✅ เปิดใช้ AI แล้ว':'ใช้ตัวอ่านออฟไลน์')};
+ q('asv').onclick=()=>{put();closeAll();toast(q('ak').value.trim()?'เปิดใช้ AI แล้ว':'ใช้ตัวอ่านออฟไลน์')};
  q('adel').onclick=()=>{localStorage.removeItem('sp_gkey');closeAll();toast('ลบคีย์แล้ว · ใช้ตัวอ่านออฟไลน์')};
  q('ats').onclick=async()=>{put();q('ar').textContent='กำลังทดสอบ…';
   try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(localStorage.getItem('sp_gmodel'))}:generateContent?key=${encodeURIComponent(localStorage.getItem('sp_gkey'))}`,
    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ตอบคำเดียวว่า OK'}]}]})});
-   const j=await r.json();q('ar').innerHTML=r.ok?'<span class="okc">✅ ใช้งานได้</span>':'<span style="color:var(--bad)">⚠️ '+esc((j.error&&j.error.message)||r.status)+'</span>'}
-  catch(e){q('ar').innerHTML='<span style="color:var(--bad)">⚠️ เชื่อมต่อไม่ได้</span>'}};
+   const j=await r.json();q('ar').innerHTML=r.ok?'<span class="okc">ใช้งานได้</span>':'<span style="color:var(--bad)">'+esc((j.error&&j.error.message)||r.status)+'</span>'}
+  catch(e){q('ar').innerHTML='<span style="color:var(--bad)">เชื่อมต่อไม่ได้</span>'}};
 }
 
 /* ---------- เมนูตั้งค่า (เพิ่มรายการใหม่) ---------- */
 function openMenu(){
  const ai=!!localStorage.getItem('sp_gkey');
- const md=modal(`<h3>⚙️ ตั้งค่า</h3>
+ const md=modal(`<h3>${ico('settings',19)} ตั้งค่า</h3>
   <div class="f"><label>ชื่อร้าน</label><input id="m_n" value="${esc(S.name)}"></div>
   <div class="dim" style="margin-bottom:12px">${S.shelves.length} เชลล์ · ${allItems().length} รายการสินค้า</div>
-  ${mi('📄','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
-  ${mi('🤖','AI อ่าน Layout',ai?'✅ เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
-  ${mi('🗺️','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
-  ${mi('⬇️','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
-  ${mi('⬆️','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
-  ${mi('🧹','ล้างข้อมูลทั้งหมด','','resetAll()')}`);
+  ${mi('file','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
+  ${mi('spark','AI อ่าน Layout',ai?'เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
+  ${mi('image','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
+  ${mi('download','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
+  ${mi('upload','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
+  ${mi('trash','ล้างข้อมูลทั้งหมด','','resetAll()')}`,{morph:true});
  md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
 }
   /* ================= คัดลอกเชลล์ ================= */
 let STAMP=null;
 (function(){
  document.head.insertAdjacentHTML('beforeend',`<style>
- .stampbar{display:none;flex:none;align-items:center;gap:6px;padding:8px 10px;background:#2a1f0b;border-bottom:1px solid #6b4a12;font-size:12px;flex-wrap:wrap}
- .stampbar.on{display:flex}.stampbar span{flex:1;min-width:160px}
- .stampbar button.on{background:var(--acc);border-color:var(--acc)}
+ .stampbar{display:none;flex:none;align-items:center;gap:6px;padding:8px 10px;background:#2a1f0b;border-bottom:1px solid #6b4a12;font-size:12px;flex-wrap:wrap;z-index:17}
+ .stampbar.on{display:flex}.stampbar span{flex:1;min-width:160px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .stampbar button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
  .cpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
  .cpg button{padding:12px 4px;font-size:14px}
  </style><style id="stampCss"></style>`);
  $('editBar').insertAdjacentHTML('afterend',`<div id="stampBar" class="stampbar"><span id="stampTx"></span>
-  <button class="sm" id="stRep" onclick="stampRepeat()">⏭ วางต่อระยะเดิม</button>
-  <button class="sm" onclick="stampUndo()">↩ ย้อน</button>
-  <button class="sm" id="stPan" onclick="PAN=!PAN;this.classList.toggle('on',PAN);renderMap()">✋ เลื่อนผัง</button>
+  <button class="sm" id="stRep" onclick="stampRepeat()">${ico('repeat',14)} วางต่อระยะเดิม</button>
+  <button class="sm" onclick="stampUndo()">${ico('undo',14)} ย้อน</button>
+  <button class="sm" id="stPan" onclick="PAN=!PAN;this.classList.toggle('on',PAN);renderMap()">${ico('hand',14)} เลื่อนผัง</button>
   <button class="sm btn-p" onclick="stopStamp()">เสร็จ</button></div>`);
 })();
 
@@ -858,19 +1137,20 @@ const outOfMap=(s,x,y)=>x<-.01||y<-.01||x+s.w>100.01||y+s.h>100.01;
 
 /* ---------- หน้าต่างคัดลอก ---------- */
 function openCopy(id){
- const s=SH(id);if(!s)return;closeAll();if(CUR)closeShelf();
- const md=modal(`<h3>⧉ คัดลอก "${esc(s.name)}"</h3>
+ const s=SH(id);if(!s)return;if(CUR)closeShelf();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);
+ const md=modal(`<h3>${ico('copy',19)} คัดลอก “${esc(s.name)}”</h3>
   <div class="dim" style="margin-bottom:10px">ได้เชลล์ใหม่ขนาดเท่าเดิม ${s.levels.length} ชั้น · ชื่อถัดไป: <b>${esc(nextName(s.name))}</b></div>
   <label class="dim" style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="cpI" style="width:18px;height:18px">คัดลอกสินค้าในชั้นไปด้วย (${cnt(s)} รายการ)</label>
   <div class="dim" style="margin-bottom:6px">วางติดกับเชลล์นี้</div>
-  <div class="cpg"><span></span><button data-d="u">⬆️ บน</button><span></span>
-   <button data-d="l">⬅️ ซ้าย</button><button disabled>⧉</button><button data-d="r">➡️ ขวา</button>
-   <span></span><button data-d="d">⬇️ ล่าง</button><span></span></div>
-  <button class="btn-p" style="width:100%;padding:12px" id="cpT">👆 แตะวางเองบนผัง (วางได้หลายอัน)</button>`);
+  <div class="cpg"><span></span><button data-d="u">${ico('arrowU',15)} บน</button><span></span>
+   <button data-d="l">${ico('chevL',15)} ซ้าย</button><button disabled>${ico('copy',16)}</button><button data-d="r">ขวา ${ico('chevR',15)}</button>
+   <span></span><button data-d="d">${ico('arrowD',15)} ล่าง</button><span></span></div>
+  <button class="btn-p" style="width:100%;padding:12px" id="cpT">${ico('hand',16)} แตะวางเองบนผัง (วางได้หลายอัน)</button>
+  <div class="acts"><button style="flex:1" onclick="editShelfBox('${id}')">‹ กลับตั้งค่าเชลล์</button></div>`,{morph:true});
  const wi=()=>md.querySelector('#cpI').checked;
  md.querySelectorAll('.cpg button[data-d]').forEach(b=>b.onclick=()=>{
   const d=b.dataset.d,x=s.x+(d==='r'?s.w:d==='l'?-s.w:0),y=s.y+(d==='d'?s.h:d==='u'?-s.h:0);
-  if(outOfMap(s,x,y))return toast('⚠️ ตรงนั้นเลยขอบผังแล้ว');
+  if(outOfMap(s,x,y))return toast('ตรงนั้นเลยขอบผังแล้ว');
   const w=wi();closeAll();startStamp(s.id,w);stampAt(x,y);
  });
  md.querySelector('#cpT').onclick=()=>{const w=wi();closeAll();startStamp(s.id,w);toast('แตะบนผังตรงที่จะวางสำเนา',2500)};
@@ -878,6 +1158,7 @@ function openCopy(id){
 
 /* ---------- โหมดวางสำเนา ---------- */
 function startStamp(id,withItems){
+ if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);
  if(!EDIT)toggleEdit();
  PAN=false;$('stPan').classList.remove('on');
  STAMP={src:id,first:id,wi:!!withItems,off:null,made:[]};
@@ -885,23 +1166,23 @@ function startStamp(id,withItems){
 }
 function stampUI(){
  if(!STAMP)return;const s=SH(STAMP.src);if(!s)return stopStamp();
- $('stampTx').innerHTML=`⧉ <b>แตะบนผัง</b> เพื่อวางสำเนา "${esc(s.name)}" · แตะเชลล์อื่น = เปลี่ยนต้นแบบ · วางแล้ว ${STAMP.made.length} อัน`;
+ $('stampTx').innerHTML=`${ico('copy',14)}<span><b>แตะบนผัง</b> เพื่อวางสำเนา “${esc(s.name)}” · แตะเชลล์อื่น = เปลี่ยนต้นแบบ · วางแล้ว ${STAMP.made.length} อัน</span>`;
  $('stRep').disabled=!STAMP.off;
- $('stampCss').textContent=`#layer .sh[data-id="${s.id}"]{border-color:#f59e0b;background:rgba(245,158,11,.35);border-style:dashed}`;
+ $('stampCss').textContent=`#layer .sh[data-id="${s.id}"]{border-color:#f5a524;background:rgba(245,165,36,.35);border-style:dashed}`;
 }
 function stopStamp(){
  if(!STAMP)return;const n=STAMP.made.length;STAMP=null;PAN=false;
  $('stampBar').classList.remove('on');$('stampCss').textContent='';
- if(EDIT)$('editBar').classList.add('on');renderMap();if(n)toast('✅ คัดลอกแล้ว '+n+' เชลล์');
+ if(EDIT)$('editBar').classList.add('on');renderMap();if(n)toast('คัดลอกแล้ว '+n+' เชลล์');
 }
 function stampAt(x,y){
  const src=SH(STAMP.src),n=cloneShelf(src,x,y,STAMP.wi);
- STAMP.off={dx:n.x-src.x,dy:n.y-src.y};STAMP.made.push(n.id);STAMP.src=n.id;stampUI();toast('✅ วาง '+n.name);
+ STAMP.off={dx:n.x-src.x,dy:n.y-src.y};STAMP.made.push(n.id);STAMP.src=n.id;stampUI();toast('วาง '+n.name);
 }
 function stampRepeat(){
  if(!STAMP||!STAMP.off)return;
  const s=SH(STAMP.src),x=s.x+STAMP.off.dx,y=s.y+STAMP.off.dy;
- if(outOfMap(s,x,y))return toast('⚠️ ตำแหน่งถัดไปเลยขอบผังแล้ว');
+ if(outOfMap(s,x,y))return toast('ตำแหน่งถัดไปเลยขอบผังแล้ว');
  stampAt(x,y);
 }
 function stampUndo(){
@@ -909,7 +1190,7 @@ function stampUndo(){
  const id=STAMP.made.pop(),s=SH(id);
  S.shelves=S.shelves.filter(x=>x.id!==id);
  STAMP.src=STAMP.made.length?STAMP.made[STAMP.made.length-1]:STAMP.first;
- save();renderMap();stampUI();toast('↩ ลบ '+(s?s.name:''));
+ save();renderMap();stampUI();toast('ลบ '+(s?s.name:''));
 }
 
 /* ---------- แตะบนผังระหว่างโหมดวาง ---------- */
@@ -931,35 +1212,37 @@ $('layer').addEventListener('click',e=>{if(STAMP){e.stopImmediatePropagation();e
 function toggleEdit(){
  if(!S.plan&&!EDIT)return toast('เลือกรูปแบบแปลนก่อน');
  if(STAMP){STAMP=null;$('stampBar').classList.remove('on');$('stampCss').textContent=''}
+ if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);
  EDIT=!EDIT;PAN=false;if(EDIT)clearSearch();
  $('editBtn').classList.toggle('on',EDIT);$('editBar').classList.toggle('on',EDIT);
- $('panBtn').classList.remove('on');$('panBtn').textContent='✋ เลื่อนผัง';
+ $('panBtn').classList.remove('on');$('panBtn').innerHTML=ico('hand',15)+'<span>เลื่อนผัง</span>';
  renderMap();if(EDIT)toast('ลากบนพื้นที่ว่างเพื่อสร้างเชลล์',2600);
 }
 
 /* ---------- ตั้งค่าเชลล์ (เพิ่มปุ่มคัดลอก) ---------- */
 function editShelfBox(id,isNew){
  const s=SH(id);if(!s)return;
- const md=modal(`<h3>${isNew?'🆕 เชลล์ใหม่':'⚙️ ตั้งค่าเชลล์'}</h3>
+ const md=modal(`<h3>${isNew?ico('plus',19)+' เชลล์ใหม่':ico('settings',19)+' ตั้งค่าเชลล์'}</h3>
   <div class="f"><label>ชื่อเชลล์ (แสดงในช่องบนผัง)</label><input id="b_n" value="${esc(s.name)}"></div>
   <div class="f"><label>จำนวนชั้น</label><input id="b_l" type="number" min="1" max="20" inputmode="numeric" value="${s.levels.length}"></div>
   <div class="dim">${cnt(s)} รายการในเชลล์นี้</div>
-  <div class="acts"><button class="btn-p" style="flex:1" id="b_sv">บันทึก</button><button id="b_cp">⧉ คัดลอก</button><button id="b_op">📦 เปิดเชลล์</button><button class="btn-d" id="b_del">ลบ</button></div>`);
+  <div class="acts"><button class="btn-p" style="flex:1" id="b_sv">บันทึก</button><button id="b_cp">${ico('copy',15)} คัดลอก</button><button id="b_op">${ico('layers',15)} เปิดเชลล์</button><button class="btn-d" id="b_del">ลบ</button></div>`,{morph:true});
  const q=x=>md.querySelector('#'+x);
  const apply=()=>{
   const n=clamp(parseInt(q('b_l').value)||s.levels.length,1,20);
   if(n<s.levels.length){const lost=s.levels.slice(n).reduce((a,l)=>a+l.items.length,0);
    if(lost&&!confirm('ลดชั้นแล้ว สินค้า '+lost+' รายการในชั้นที่ถูกตัดจะหาย ยืนยันไหม?'))return false;s.levels=s.levels.slice(0,n)}
   while(s.levels.length<n)s.levels.push({id:uid(),name:'',items:[]});
-  s.name=q('b_n').value.trim()||s.name;save();renderMap();if(CUR===id)renderShelf();return true};
+  s.name=q('b_n').value.trim()||s.name;save();renderMap();if(CUR===id)renderShelf();if(typeof PEEK==='object'&&PEEK.sid===id)renderPeek();return true};
  q('b_sv').onclick=()=>{if(apply())closeAll()};
  q('b_cp').onclick=()=>{if(apply())openCopy(id)};
- q('b_op').onclick=()=>{if(apply()){closeAll();openShelf(id)}};
+ q('b_op').onclick=()=>{if(apply()){closeAll();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);openShelf(id)}};
  q('b_del').onclick=()=>{const n=cnt(s);
   if(!confirm('ลบเชลล์ "'+s.name+'"'+(n?' และสินค้า '+n+' รายการ':'')+' ?'))return;
-  S.shelves=S.shelves.filter(x=>x.id!==id);save();closeAll();if(CUR===id)closeShelf();else renderMap()};
+  S.shelves=S.shelves.filter(x=>x.id!==id);save();closeAll();if(typeof PEEK==='object'&&PEEK.sid===id)closePeek(true);if(CUR===id)closeShelf();else renderMap()};
  if(isNew)setTimeout(()=>{const i=q('b_n');i&&i.select()},60);
 }
+
   /* ================= V2 (ทดลอง) : ค้นหาอัจฉริยะ · แผนผังชั้นวาง · หมดอายุ · เติมของ · สั่งของ ================= */
 const CATS={drink:['เครื่องดื่ม','🥤','#7cc4ff'],milk:['นม/โยเกิร์ต','🥛','#dce9ff'],ready:['อาหารพร้อมทาน','🍱','#9be59b'],
  snack:['ขนม','🍪','#ffd36e'],noodle:['บะหมี่กึ่งสำเร็จรูป','🍜','#ffb37a'],dry:['ของแห้ง/เครื่องปรุง','🧂','#f6b0a0'],
@@ -979,114 +1262,140 @@ const dleft=s=>{const a=String(s).split('-').map(Number);return Math.round((new 
 const thDate=s=>{const a=String(s).split('-').map(Number);return a[2]+' '+['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][a[1]-1]};
 const lvHint=(i,n)=>n<2?'':i===0?'บนสุด':i===n-1?'ล่างสุด':'นับจากบน';
 const locTxt=f=>`${f.s.name} · ชั้น ${f.li+1} · ช่อง ${f.idx+1}`;
-const emptyTab=(e,t,s)=>`<div class="temp"><em>${e}</em><b>${t}</b><div class="dim">${s}</div></div>`;
+const emptyTab=(e,t,s)=>`<div class="temp"><em>${IC[e]?ico(e,34):e}</em><b>${t}</b><div class="dim">${s}</div></div>`;
 
 /* ---------- STYLE + UI ---------- */
 (function(){
  document.head.insertAdjacentHTML('beforeend',`<style>
- body>header.top{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#f58220 0 34%,#00a650 34% 67%,#ee1c25 67%) 1}
  @media(max-width:560px){.brand{display:none}}
- .sbox .ib{width:38px}
- .results{max-height:58vh}
+ .sbox .ib{width:40px;height:40px;border-radius:12px}
+ .results{max-height:56vh}
  .ri .rtx{flex:1}
- .rloc{flex:none;text-align:right;background:#2a2110;border:1px solid #5a4214;border-radius:10px;padding:4px 8px;line-height:1.25}
- .rloc b{display:block;color:var(--hit);font-size:13px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rloc span{font-size:11px;color:#e8c88a;white-space:nowrap}
- .alt{margin:0 4px 6px;padding:7px 10px;border-radius:10px;background:#13233d;border:1px solid #24416d;font-size:12px}
- .shr{display:flex;align-items:center;gap:10px;padding:10px;margin:0 0 6px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer}
- .shr em{font-style:normal;font-size:22px}.shr small{color:var(--dim);display:block;font-size:12px}
- .sgl{font-size:12px;color:var(--dim);margin:10px 4px 6px}
+ .rloc{flex:none;text-align:right;background:var(--hit-soft);border:1px solid rgba(245,165,36,.3);border-radius:10px;padding:4px 8px;line-height:1.25}
+ .rloc b{display:flex;align-items:center;justify-content:flex-end;gap:3px;color:var(--hit);font-size:12px;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rloc span{font-size:11px;color:#e8c88a;white-space:nowrap}
+ .alt{margin:0 2px 8px;padding:8px 11px;border-radius:12px;background:var(--acc-soft);border:1px solid rgba(94,158,255,.32);font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .shr{display:flex;align-items:center;gap:10px;padding:10px;margin:0 0 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+ .shr em{font-style:normal;width:36px;height:36px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+ .shr small{color:var(--dim);display:block;font-size:12px}
+ .sgl{font-size:12px;color:var(--dim);margin:10px 4px 6px;display:flex;align-items:center;gap:5px}
  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 8px}
- .chip{padding:6px 11px;border-radius:999px;font-size:13px}
- .tips{font-size:12px;color:var(--dim);background:var(--card);border-radius:12px;padding:10px 12px;margin:10px 2px 4px;line-height:1.75}
+ .chip{padding:6px 12px;border-radius:999px;font-size:12px;min-height:34px;background:var(--card);border:1px solid var(--line)}
+ .chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--txt);font-weight:700}
+ .tips{font-size:12px;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:10px 2px 4px;line-height:1.75}
  .tips b{color:var(--txt)}
- .pg{background:linear-gradient(#30343d,#262930);border:1px solid var(--line);border-radius:14px;padding:6px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px}
- .pgr{display:flex;align-items:flex-end;min-width:max-content;border-bottom:7px solid #8b93a1;box-shadow:0 3px 0 #555c68;margin:0 0 12px}
+ .pg{background:linear-gradient(#262830,#1d1f26);border:1px solid var(--line-strong);border-radius:16px;padding:6px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px}
+ .pgr{display:flex;align-items:flex-end;min-width:max-content;border-bottom:7px solid #7f8796;box-shadow:0 3px 0 #4a505d;margin:0 0 12px}
  .pgr:last-child{margin-bottom:3px}
- .pgl{position:sticky;left:0;z-index:2;flex:none;width:44px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#262930;border-right:1px solid var(--line);color:var(--dim);padding:2px}
- .pgl.ed{cursor:pointer}.pgl b{font-size:18px;color:var(--txt);line-height:1}.pgl small{font-size:9px;text-align:center;line-height:1.1;max-width:42px;overflow:hidden}
+ .pgl{position:sticky;left:0;z-index:2;flex:none;width:44px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f2128;border-right:1px solid var(--line);color:var(--dim);padding:2px}
+ .pgl.ed{cursor:pointer}.pgl b{font-size:18px;color:var(--txt);line-height:1;font-variant-numeric:tabular-nums}.pgl small{font-size:10px;text-align:center;line-height:1.1;max-width:42px;overflow:hidden}
  .pgs{display:flex;gap:4px;align-items:flex-end;padding:6px 8px 0}
- .pgi{flex:none;height:100px;border-radius:9px 9px 3px 3px;background:var(--cc);color:#15171c;padding:14px 3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:opacity .2s;box-shadow:inset 0 -10px 18px rgba(0,0,0,.12)}
- .pgi .n{position:absolute;top:2px;left:4px;font-size:10px;font-weight:800;opacity:.55}
- .pgi u{position:absolute;top:2px;right:4px;font-size:9px;font-weight:800;text-decoration:none;background:rgba(0,0,0,.15);border-radius:5px;padding:0 3px}
- .pgi .e{font-size:20px;line-height:1;letter-spacing:-3px;margin-bottom:auto;white-space:nowrap}
- .pgi img{width:38px;height:38px;object-fit:contain;margin-bottom:auto;border-radius:6px;background:#fff}
+ .pgi{flex:none;height:102px;border-radius:9px 9px 3px 3px;background:var(--cc);color:#14161c;padding:16px 3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:opacity .2s,transform .16s ease;box-shadow:inset 0 -10px 18px rgba(0,0,0,.12)}
+ .pgi:active{transform:scale(.96)}
+ .pgi .n{position:absolute;top:2px;left:4px;font-size:10px;font-weight:800;opacity:.62;font-variant-numeric:tabular-nums}
+ .pgi u{position:absolute;top:2px;right:4px;font-size:10px;font-weight:800;text-decoration:none;background:rgba(0,0,0,.18);border-radius:5px;padding:0 4px}
+ .pgi .pg-ic{margin-bottom:auto;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.45);color:#14161c}
+ .pgi img{width:40px;height:40px;object-fit:contain;margin-bottom:auto;border-radius:7px;background:#fff}
  .pgi b{font-size:10px;line-height:1.15;max-height:35px;overflow:hidden;word-break:break-word;width:100%}
- .pgi i{font-style:normal;font-size:11px;font-weight:800;margin-top:1px}
- .pgi.add{background:transparent;border:2px dashed #4a505c;color:var(--acc);font-size:24px;width:48px;justify-content:center;padding:0;box-shadow:none}
+ .pgi i{font-style:normal;font-size:11px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+ .pgi.add{background:transparent;border:1.5px dashed rgba(94,158,255,.5);color:var(--acc);width:48px;justify-content:center;padding:0;box-shadow:none}
  .pge{color:var(--dim);font-size:12px;padding:30px 10px}
  .pg.focus .pgi:not(.hi):not(.add){opacity:.28}
  .pgi.hi{outline:3px solid #fff;outline-offset:1px;animation:hi2 1s infinite;z-index:1}
  @keyframes hi2{50%{box-shadow:0 0 0 7px var(--hit)}}
- .pg.cp .pgi{height:60px;padding-top:12px}.pg.cp .pgi .e{font-size:17px;margin:auto 0}.pg.cp .pgl{width:34px}.pg.cp .pgl b{font-size:14px}.pg.cp .pgr{border-bottom-width:5px;margin-bottom:8px}
- .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
- .seg button{flex:1;border:none;background:none;border-radius:9px;padding:8px;font-size:14px;color:var(--dim)}
- .seg button.on{background:var(--acc);color:#04101f;font-weight:700}
+ .pg.cp .pgi{height:64px;padding-top:14px}.pg.cp .pgi .pg-ic{width:28px;height:28px;margin:auto 0}.pg.cp .pgl{width:34px}.pg.cp .pgl b{font-size:14px}.pg.cp .pgr{border-bottom-width:5px;margin-bottom:8px}
+ .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:10px;gap:4px}
+ .seg button{flex:1;border:none;background:none;border-radius:10px;padding:8px;font-size:13px;color:var(--dim);min-height:40px}
+ .seg button.on{background:var(--acc);color:var(--acc-fg);font-weight:700}
  .pcard{display:flex;gap:12px;align-items:center;margin-bottom:10px}
- .pcard .pdi{width:92px;height:92px;margin:0;font-size:44px;flex:none}
- .pcard h3{margin:0 0 2px;font-size:18px}.pcard .big{text-align:left;margin:4px 0 0}
+ .pcard .pdi{width:84px;height:84px;margin:0;flex:none;border-radius:16px}
+ .pcard h3{margin:0 0 2px;font-size:17px;justify-content:flex-start}.pcard .big{text-align:left;margin:4px 0 0}
  .pcard.sm .rth{width:52px;height:52px}
- .where{background:linear-gradient(135deg,#3a2a0c,#2a1f0b);border:1px solid #7a5716;border-radius:14px;padding:9px 12px;margin-bottom:10px}
- .wl{font-size:12px;color:#e8c88a}
- .wv{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;font-size:14px}
- .wv>b{font-size:22px;color:var(--hit)}.wv span b{font-size:22px;color:#fff}.wv small{color:#e8c88a;font-size:11px;margin-left:4px}
+ .where{background:var(--hit-soft);border:1px solid rgba(245,165,36,.35);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+ .wl{font-size:12px;color:#e8c88a;display:flex;align-items:center;gap:4px;margin-bottom:2px}
+ .wv{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:14px}
+ .wv>b{font-size:20px;color:var(--hit)}.wv span b{font-size:20px;color:var(--txt);font-variant-numeric:tabular-nums}.wv small{color:#e8c88a;font-size:12px;margin-left:4px}
  .mm{position:relative;max-width:360px;margin:0 auto 10px;cursor:pointer}
- .mmi{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#e9ebef}
+ .mmi{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#e9ebef;border:1px solid var(--line)}
  .mmi img{position:absolute;inset:0;width:100%;height:100%}
  .mmi i{position:absolute;border:1px solid rgba(79,156,255,.7);background:rgba(79,156,255,.15);border-radius:2px}
- .mmi i.on{background:rgba(245,158,11,.8);border:2px solid #b45309;animation:pl 1.2s infinite;z-index:1;display:flex;align-items:center;justify-content:center}
+ .mmi i.on{background:rgba(245,165,36,.85);border:2px solid #b45309;animation:pl 1.2s infinite;z-index:1;display:flex;align-items:center;justify-content:center}
  .mmi i.on b{font-size:10px;color:#3b1d00;white-space:nowrap}
- .mmt{position:absolute;right:6px;bottom:6px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:2px 7px;border-radius:999px;z-index:2}
- .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}
- .qa button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:20px}
- .qa button span{font-size:11px;line-height:1.2}
- .bnav{flex:none;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
- .bnav button{flex:1;background:none;border:none;border-radius:0;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--dim);font-size:11px;position:relative}
- .bnav button em{font-style:normal;font-size:21px;line-height:1.15;filter:grayscale(.7);opacity:.8}
- .bnav button.on{color:var(--txt);font-weight:700}.bnav button.on em{filter:none;opacity:1}
- .bnav i{position:absolute;top:3px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-style:normal;font-size:10px;font-weight:800;border-radius:999px;padding:0 5px;min-width:17px;display:none}
- .bnav i.on{display:block}
- .zoom{bottom:calc(78px + env(safe-area-inset-bottom))}
- .hint{bottom:calc(84px + env(safe-area-inset-bottom))}
- .tabv{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:none;padding:12px 12px 24px}
- .tbh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.tbh>div{flex:1}.tbh h2{margin:0;font-size:20px}
- .grp{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:10px}
- .grp.bad{border-left-color:var(--bad)}.grp.warn{border-left-color:#f97316}.grp.mid{border-left-color:#eab308}.grp.ok{border-left-color:#31c48d}
- .gh{display:flex;align-items:center;font-weight:700;padding:4px 4px 6px}.gh small{margin-left:auto;color:var(--dim)}
- .tr{display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)}
+ .mmt{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(13,13,16,.78);color:#fff;padding:3px 9px;border-radius:999px;z-index:2;display:inline-flex;align-items:center;gap:4px;backdrop-filter:blur(6px)}
+ .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+ .qa button{flex-direction:column;gap:4px;padding:10px 4px;min-height:60px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+ .qa button span{font-size:11px;line-height:1.2;font-weight:600}
+ .tabv{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:none;padding:12px 12px calc(104px + env(safe-area-inset-bottom))}
+ body.has-ord-float .tabv{padding-bottom:calc(168px + env(safe-area-inset-bottom))}
+ .tbh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.tbh>div{flex:1}.tbh h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+ .grp{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:16px;padding:6px 10px;margin-bottom:10px}
+ .grp.bad{border-left-color:var(--bad)}.grp.warn{border-left-color:var(--hit)}.grp.mid{border-left-color:#eab308}.grp.ok{border-left-color:var(--ok)}
+ .gh{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:5px 2px 7px}.gh small{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+ .tr{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
  .tr .rtx{flex:1;cursor:pointer}.tr .rth{cursor:pointer}
- .tr.done{opacity:.45}.tr.done b{text-decoration:line-through}
- .bigck{width:26px;height:26px;flex:none;margin:0;accent-color:#31c48d}
- button.ok{background:#12351f;border-color:#1f6b3a;color:#9ff0bf}
- .stp{display:flex;align-items:center;gap:4px}.stp button{width:34px;height:34px;padding:0;font-size:18px}.stp b{min-width:26px;text-align:center;font-size:16px}
- .temp{text-align:center;padding:36px 20px;color:var(--dim)}.temp em{font-style:normal;font-size:46px;display:block}.temp b{color:var(--txt);display:block;margin:6px 0 4px}
- .osc{text-align:center}.osc .oq{font-size:18px;margin:4px 0}.osc .oq b{font-size:34px;color:#ffd27a}
+ .tr.done{opacity:.48}.tr.done b{text-decoration:line-through}
+ .tr.is-zero{opacity:.68}
+ .bigck{width:26px;height:26px;flex:none;margin:0;accent-color:var(--ok);cursor:pointer}
+ button.ok{background:var(--ok-soft);border-color:rgba(48,196,141,.4);color:#9ff0bf}
+ /* ---- Order Stepper Morph & Floating Summary Pill ---- */
+ .qty-morph{flex:none;display:inline-flex;align-items:center;justify-content:flex-end;height:40px}
+ .qty-add-btn{height:40px;padding:0 14px;border-radius:999px;background:var(--acc-soft);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--txt);font-size:13px;font-weight:700;white-space:nowrap}
+ .qty-step-box{display:inline-flex;align-items:center;gap:2px;height:40px;padding:2px;border-radius:999px;background:var(--acc);color:var(--acc-fg)}
+ .qty-step-box button{width:36px;height:36px;padding:0;border-radius:999px;border:none;background:rgba(0,0,0,.15);color:var(--acc-fg);font-size:18px;font-weight:800;line-height:1}
+ .qty-step-box b{min-width:26px;text-align:center;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+ .ord-float{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:21;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 88%,#1d4ed8),var(--acc));color:var(--acc-fg);border-radius:999px;padding:8px 8px 8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 28px color-mix(in srgb,var(--acc) 36%,rgba(0,0,0,.5));transform:translateY(28px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.32,1.25,.5,1),opacity .2s ease}
+ .ord-float.on{transform:translateY(0);opacity:1;pointer-events:auto}
+ .ord-f-left{display:flex;align-items:center;gap:10px;min-width:0}
+ .ord-stack{display:flex;align-items:center;flex:none}
+ .ord-stack span{width:28px;height:28px;border-radius:999px;border:2px solid var(--panel);background:var(--card);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-left:-8px}
+ .ord-stack span:first-child{margin-left:0}
+ .ord-stack img{width:100%;height:100%;object-fit:contain;background:#fff}
+ .ord-f-tx{min-width:0;line-height:1.2}.ord-f-tx b{display:block;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}.ord-f-tx small{display:block;font-size:11px;opacity:.88;white-space:nowrap}
+ .ord-f-cta{flex:none;height:40px;padding:0 14px;border-radius:999px;border:none;background:#fff;color:#0f2b66;font-size:13px;font-weight:800;white-space:nowrap}
+ .temp{text-align:center;padding:38px 20px;color:var(--dim)}.temp em{font-style:normal;width:62px;height:62px;margin:0 auto 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--acc);display:flex;align-items:center;justify-content:center}.temp b{color:var(--txt);display:block;margin:6px 0 4px;font-size:16px}
+ .osc{text-align:center}
+ .osc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+ .osc-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+ .osc-prog{height:6px;background:var(--card);border-radius:999px;overflow:hidden;margin-bottom:14px}
+ .osc-prog i{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .24s ease}
+ .osc .oq{font-size:16px;margin:6px 0 2px;display:flex;align-items:center;justify-content:center;gap:6px}.osc .oq b{font-size:34px;color:var(--price);font-variant-numeric:tabular-nums}
+ .osc-loc{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--hit);background:var(--hit-soft);border:1px solid rgba(245,165,36,.3);border-radius:999px;padding:3px 10px;margin:6px 0}
  .bcw.big2 svg{width:100%;height:auto}
- .scv{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+ .scv{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:4/3}
  .scv video{width:100%;height:100%;object-fit:cover}
  .scl{position:absolute;left:10%;right:10%;top:33%;bottom:33%;border:3px solid var(--hit);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
- .scl::after{content:'';position:absolute;left:4px;right:4px;top:50%;height:2px;background:#f2555a;animation:scn 1.6s infinite}
+ .scl::after{content:'';position:absolute;left:4px;right:4px;top:50%;height:2px;background:var(--bad);animation:scn 1.6s infinite}
  @keyframes scn{50%{top:12%}}
  .pkr{max-height:55vh;overflow:auto;margin-top:8px}
- .sh .mk{position:absolute;left:2px;top:1px;font-size:clamp(7px,14cqmin,12px);font-style:normal;line-height:1}
- .emp .alt2{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+ .emp .alt2{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+ .emp .alt2 button{min-height:44px}
  </style>`);
- document.title='Shelf Planner v2 (ทดลอง)';
- document.querySelector('.sbox').innerHTML=`<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="🔍 พิมพ์อะไรก็ได้ ชื่อ / ยี่ห้อ / รหัส / หมวด" oninput="doSearch()" onfocus="onQFocus()" onkeydown="qKey(event)">
-  <button class="ib" onclick="voiceSearch()" title="ค้นหาด้วยเสียง">🎤</button><button class="ib" onclick="scanSearch()" title="สแกนบาร์โค้ด">📷</button>`;
- $('wrap').insertAdjacentHTML('afterend','<section id="tabv" class="tabv"></section>');
- document.body.insertAdjacentHTML('beforeend',`<nav class="bnav" id="bnav">
-  <button data-t="map" class="on"><em>🗺️</em><span>ผังร้าน</span></button>
-  <button data-t="exp"><em>📅</em><span>หมดอายุ</span><i id="bd-exp"></i></button>
-  <button data-t="rs"><em>📦</em><span>เติมของ</span><i id="bd-rs"></i></button>
-  <button data-t="ord"><em>🛒</em><span>สั่งของ</span><i id="bd-ord"></i></button></nav>`);
+ document.title='Shelf Planner v2';
+ document.querySelector('.sbox').innerHTML=`<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="พิมพ์ชื่อ / ยี่ห้อ / รหัส / หมวด" oninput="doSearch()" onfocus="onQFocus()" onkeydown="qKey(event)">
+  <button class="ib" onclick="voiceSearch()" title="ค้นหาด้วยเสียง" aria-label="ค้นหาด้วยเสียง">${ico('mic',18)}</button><button class="ib" onclick="scanSearch()" title="สแกนบาร์โค้ด" aria-label="สแกนบาร์โค้ด">${ico('scan',18)}</button>`;
+ $('editBtn').innerHTML=ico('edit',18);
+ $('cfgBtn').innerHTML=ico('settings',18);
+ $('editBarTx').innerHTML=`${ico('edit',14)}<span><b>โหมดแก้ผัง</b> · ลากว่าง=สร้าง · ลากเชลล์=ย้าย · มุม=ปรับขนาด</span>`;
+ $('panBtn').innerHTML=`${ico('hand',15)}<span>เลื่อนผัง</span>`;
+ $('zmIn').innerHTML=ico('plus',20);
+ $('zmOut').innerHTML=ico('minus',20);
+ $('pgBack').innerHTML=`${ico('chevL',18)}<span>ผังร้าน</span>`;
+ $('pgScan').innerHTML=ico('file',18);
+ $('pgCfg').innerHTML=ico('settings',18);
+ $('empIc').innerHTML=ico('store',30);
+ const bnavIcons={map:'map',exp:'cal',rs:'box',ord:'cart'};
+ document.querySelectorAll('#bnav button[data-t]').forEach(b=>{const sp=b.querySelector('.bnav-ic');if(sp)sp.innerHTML=ico(bnavIcons[b.dataset.t],19)});
+ $('ctxFabIc').innerHTML=ico('scan',18);
  $('bnav').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)};
  $('results').addEventListener('click',e=>{const c=e.target.closest('[data-q]');if(c)setQ(c.dataset.q)});
- $('wrap').addEventListener('pointerdown',()=>{if(!$('q').value.trim()&&!HITS&&$('results').classList.contains('on'))clearSearch()});
- document.querySelector('.emp').innerHTML=`<div style="font-size:48px">🏪</div><h2>ยินดีต้อนรับสู่เวอร์ชันทดลอง</h2>
+ attachDragDismiss($('peekGrab'),$('peekSheet'),()=>closePeek());
+ window.addEventListener('resize',()=>updateDockPill());
+ document.querySelector('.emp').innerHTML=`<div class="emp-ic">${ico('store',30)}</div><h2>ยินดีต้อนรับสู่ Shelf Planner v2</h2>
   <p>ลองเล่นด้วยร้านตัวอย่าง หรือดึงข้อมูลจริงจากแอปเดิมมาลอง<br>(ข้อมูลแยกกัน ไม่กระทบแอปเดิม)</p>
-  <div class="alt2"><button class="btn-p" onclick="loadDemo()">🎮 ลองด้วยร้าน 7-Eleven ตัวอย่าง</button>
-  <button onclick="importOld()">📥 ดึงข้อมูลจากแอปเดิม</button><button onclick="$('fp').click()">🖼️ เริ่มใหม่จากรูปแบบแปลน</button></div>`;
+  <div class="alt2"><button class="btn-p" onclick="loadDemo()">${ico('store',17)} ลองด้วยร้าน 7-Eleven ตัวอย่าง</button>
+  <button onclick="importOld()">${ico('download',17)} ดึงข้อมูลจากแอปเดิม</button><button onclick="$('fp').click()">${ico('image',17)} เริ่มใหม่จากรูปแบบแปลน</button></div>`;
+ requestAnimationFrame(()=>updateDockPill());
 })();
+
 
 /* ---------- ค้นหาอัจฉริยะ ---------- */
 const TONE=/[\u0E47-\u0E4E]/g;
@@ -1139,35 +1448,36 @@ function smartSearch(raw){
  const sq=[nz(raw)].concat(a?[nz(a)]:[]).filter(x=>x.length>=2);
  const shelves=S.shelves.filter(s=>{const n=nz(s.name);return sq.some(q=>n===q||n.startsWith(q))});
  return{items:items.slice(0,80),shelves,alt}}
-function rowHTML(x,attr){const p=x.p;return `<div class="ri" ${attr||`onclick="pickRes('${p.id}')"`}><div class="rth">${thumb(p)}</div><div class="rtx"><b>${esc(p.name)}</b>
+function rowHTML(x,attr){const p=x.p;return `<div class="ri" ${attr||`onclick="pickRes('${p.id}')"`}><div class="rth${p.img?' has-img':''}">${thumb(p)}</div><div class="rtx"><b>${esc(p.name)}</b>
  <small>${[p.size,priceTxt(p),p.code&&'รหัส '+p.code].filter(Boolean).map(esc).join(' · ')}</small></div>
- <div class="rloc"><b>📍 ${esc(x.s.name)}</b><span>ชั้น ${x.li+1} · ช่อง ${x.idx+1}</span></div></div>`}
+ <div class="rloc"><b>${ico('pin',12)}${esc(x.s.name)}</b><span>ชั้น ${x.li+1} · ช่อง ${x.idx+1}</span></div></div>`}
 function doSearch(){
  const raw=$('q').value.trim();
  if(!raw){HITS=null;renderMap();if(document.activeElement===$('q'))showSuggest();else clearSearch(true);return}
+ if(PEEK.sid)closePeek(true);
  const r=smartSearch(raw);
  HITS=new Set([...r.items.map(x=>x.s.id),...r.shelves.map(s=>s.id)]);renderMap();
  const R=$('results');R.classList.add('on');
- R.innerHTML=`<div class="rh"><b>ผลค้นหา</b><small>${r.items.length} รายการ${HITS.size?' · ไฮไลต์บนผัง':''}</small><button class="sm" onclick="clearSearch()">✕</button></div>`+
-  (r.alt?`<div class="alt">🔤 ลืมเปลี่ยนภาษา? แสดงผลของ “<b>${esc(r.alt)}</b>”</div>`:'')+
-  r.shelves.map(s=>`<div class="shr" onclick="openShelf('${s.id}')"><em>🗄️</em><div style="flex:1"><b>เชลล์ ${esc(s.name)}</b><small>${s.levels.length} ชั้น · ${cnt(s)} รายการ · แตะเพื่อเปิดแผนผังชั้นวาง</small></div>›</div>`).join('')+
+ R.innerHTML=`<div class="rh"><b>ผลค้นหา</b><small>${r.items.length} รายการ${HITS.size?' · ไฮไลต์บนผัง':''}</small><button class="sm" onclick="clearSearch()" aria-label="ล้างคำค้น">${ico('x',15)}</button></div>`+
+  (r.alt?`<div class="alt">${ico('spark',14)}<span>ลืมเปลี่ยนภาษา? แสดงผลของ “<b>${esc(r.alt)}</b>”</span></div>`:'')+
+  r.shelves.map(s=>`<div class="shr" onclick="clearSearch();openPeek('${s.id}')"><em>${ico('layers',18)}</em><div style="flex:1"><b>เชลล์ ${esc(s.name)}</b><small>${s.levels.length} ชั้น · ${cnt(s)} รายการ · แตะเพื่อดูรายการเร็วบนผัง</small></div>${ico('chevR',16)}</div>`).join('')+
   (r.items.map(x=>rowHTML(x)).join('')||(r.shelves.length?'':`<div class="dim" style="padding:10px">ไม่พบสินค้า “${esc(raw)}” · ลองพิมพ์สั้นลง หรือคำอื่น</div>`));
  if(TAB==='map')scrollHit();
 }
-function showResults(list,title,extra){HITS=new Set(list.map(x=>x.s.id));renderMap();const R=$('results');R.classList.add('on');
- R.innerHTML=`<div class="rh"><b>${esc(title)}</b><small>${list.length} รายการ</small><button class="sm" onclick="clearSearch()">✕</button></div>`+
+function showResults(list,title,extra){if(PEEK.sid)closePeek(true);HITS=new Set(list.map(x=>x.s.id));renderMap();const R=$('results');R.classList.add('on');
+ R.innerHTML=`<div class="rh"><b>${esc(title)}</b><small>${list.length} รายการ</small><button class="sm" onclick="clearSearch()" aria-label="ปิดผลค้นหา">${ico('x',15)}</button></div>`+
   (list.map(x=>rowHTML(x)).join('')||'<div class="dim" style="padding:10px">ไม่พบสินค้า</div>')+(extra||'');if(TAB==='map')scrollHit()}
 function showSuggest(){const R=$('results'),rec=lsGet('sp2_recent',[]);
  const used=[...new Set(allItems().map(x=>x.p.cat||'other'))].filter(k=>CATS[k]);
  R.classList.add('on');
- R.innerHTML=`<div class="rh"><b>ค้นหาได้ทุกแบบ</b><button class="sm" onclick="clearSearch();$('q').blur()">✕</button></div>
- ${rec.length?`<div class="sgl">🕘 ค้นหาล่าสุด</div><div class="chips">${rec.map(r=>`<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:''}
- ${used.length?`<div class="sgl">หมวดสินค้า</div><div class="chips">${used.map(k=>`<button class="chip" data-q="${esc(CATS[k][0])}">${CATS[k][1]} ${esc(CATS[k][0])}</button>`).join('')}</div>`:''}
- <div class="tips">💡 พิมพ์<b>คำสั้นๆ</b> ก็เจอ เช่น “โค้ก” “มาม่า” “ทิชชู่” “กาแฟ”<br>
- 🔢 พิมพ์<b>รหัสสินค้า</b> หรือ <b>4 ตัวท้ายบาร์โค้ด</b> ได้ · พิมพ์ชื่อเชลล์ เช่น “A1”<br>
- ✍️ <b>พิมพ์ผิดนิดหน่อย</b>หรือ<b>ไม่ใส่วรรณยุกต์</b>ก็เจอ (“มามา” → มาม่า)<br>
- ⌨️ <b>ลืมเปลี่ยนภาษา</b>ก็เจอ (พิมพ์ “,k,jk” → มาม่า)<br>
- 🎤 กดไมค์แล้วพูด · 📷 สแกนบาร์โค้ด · รองรับเครื่องยิงบาร์โค้ด (ยิงแล้วเปิดสินค้าทันที)</div>`}
+ R.innerHTML=`<div class="rh"><b>ค้นหาได้ทุกแบบ</b><button class="sm" onclick="clearSearch();$('q').blur()" aria-label="ปิด">${ico('x',15)}</button></div>
+ ${rec.length?`<div class="sgl">${ico('clock',14)} ค้นหาล่าสุด</div><div class="chips">${rec.map(r=>`<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:''}
+ ${used.length?`<div class="sgl">${ico('grid',14)} หมวดสินค้า</div><div class="chips">${used.map(k=>`<button class="chip" data-q="${esc(CATS[k][0])}">${catIcon({cat:k},14)} ${esc(CATS[k][0])}</button>`).join('')}</div>`:''}
+ <div class="tips">พิมพ์<b>คำสั้นๆ</b> ก็เจอ เช่น “โค้ก” “มาม่า” “ทิชชู่” “กาแฟ”<br>
+ พิมพ์<b>รหัสสินค้า</b> หรือ <b>4 ตัวท้ายบาร์โค้ด</b> ได้ · พิมพ์ชื่อเชลล์ เช่น “A1”<br>
+ <b>พิมพ์ผิดนิดหน่อย</b>หรือ<b>ไม่ใส่วรรณยุกต์</b>ก็เจอ (“มามา” → มาม่า)<br>
+ <b>ลืมเปลี่ยนภาษา</b>ก็เจอ (พิมพ์ “,k,jk” → มาม่า)<br>
+ กดไมค์แล้วพูด · กดสแกนบาร์โค้ด · รองรับเครื่องยิงบาร์โค้ด (ยิงแล้วเปิดสินค้าทันที)</div>`}
 function setQ(v){$('q').value=v;doSearch()}
 function onQFocus(){if(!$('q').value.trim())showSuggest()}
 function addRecent(v){v=String(v||'').trim();if(!v)return;const r=lsGet('sp2_recent',[]).filter(x=>x!==v);r.unshift(v);lsSet('sp2_recent',r.slice(0,8))}
@@ -1176,91 +1486,241 @@ function qKey(e){if(e.key!=='Enter')return;const v=$('q').value.trim();$('q').bl
  const r=smartSearch(v);if(r.items.length&&(r.items.length===1||/^\d{6,}$/.test(v)||r.items[0].sc>=1.15)){addRecent(v);showProd(r.items[0].p.id)}}
 function voiceSearch(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR)return toast('เบราว์เซอร์นี้ไม่รองรับค้นหาด้วยเสียง (ลอง Chrome)',2800);
- try{const r=new SR();r.lang='th-TH';r.interimResults=true;toast('🎤 พูดชื่อสินค้าได้เลย…',4000);
+ try{const r=new SR();r.lang='th-TH';r.interimResults=true;toast('พูดชื่อสินค้าได้เลย…',4000);
   r.onresult=e=>{$('q').value=[...e.results].map(x=>x[0].transcript).join('');doSearch()};
   r.onend=()=>{if($('q').value.trim())addRecent($('q').value)};
-  r.onerror=e=>toast('🎤 '+(e.error==='not-allowed'?'ไม่ได้รับอนุญาตให้ใช้ไมค์':'ฟังไม่ชัด ลองใหม่อีกครั้ง'));r.start()}
+  r.onerror=e=>toast(e.error==='not-allowed'?'ไม่ได้รับอนุญาตให้ใช้ไมค์':'ฟังไม่ชัด ลองใหม่อีกครั้ง');r.start()}
  catch(e){toast('เปิดไมค์ไม่ได้')}}
 function scanSearch(){openScanner(code=>{$('q').value=code;doSearch();const r=smartSearch(code);
  if(r.items.length===1){addRecent(code);showProd(r.items[0].p.id)}else if(!r.items.length)toast('ไม่พบสินค้าบาร์โค้ด '+code,2800)},true)}
 
 /* ---------- สแกนบาร์โค้ดสด ---------- */
 async function openScanner(cb,mainSearch){
- const md=modal(`<h3>📷 สแกนบาร์โค้ด</h3><div class="scv"><video id="scV" playsinline muted autoplay></video><div class="scl"></div></div>
-  <div class="dim" id="scM" style="margin-top:8px">เล็งบาร์โค้ดให้อยู่ในกรอบ</div>
-  <div class="acts"><button style="flex:1" id="scP">🖼️ ถ่ายรูป / เลือกรูปแทน</button><button id="scX">ปิด</button></div>`);
  let stream=null,stop=false,reader=null;
- const end=()=>{stop=true;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{reader&&reader.reset()}catch(e){}md.remove()};
+ const cleanup=()=>{stop=true;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{reader&&reader.reset()}catch(e){}};
+ const md=modal(`<h3>${ico('scan',19)} สแกนบาร์โค้ด</h3><div class="scv"><video id="scV" playsinline muted autoplay></video><div class="scl"></div></div>
+  <div class="dim" id="scM" style="margin-top:8px">เล็งบาร์โค้ดให้อยู่ในกรอบ</div>
+  <div class="acts"><button style="flex:1" id="scP">${ico('image',16)} ถ่ายรูป / เลือกรูปแทน</button><button id="scX">ปิด</button></div>`,{isScanner:true,onClose:cleanup});
+ const end=()=>{md._onClose=null;cleanup();md.remove()};
  const done=c=>{if(stop)return;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}end();cb(c)};
  md.querySelector('#scX').onclick=end;
- md.addEventListener('click',e=>{if(e.target===md)end()});
  md.querySelector('#scP').onclick=()=>{
   if(mainSearch){end();$('fs').click();return}
   const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;
    md.querySelector('#scM').textContent='กำลังอ่านบาร์โค้ด…';let c='';try{c=await decodeBarcode(f)}catch(e){}
-   if(c)done(c);else md.querySelector('#scM').textContent='⚠️ อ่านไม่ได้ ลองถ่ายใกล้ๆ ให้ชัดและตรง'};i.click()};
+   if(c)done(c);else md.querySelector('#scM').textContent='อ่านไม่ได้ ลองถ่ายใกล้ๆ ให้ชัดและตรง'};i.click()};
  const v=md.querySelector('#scV');
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
   if('BarcodeDetector' in window){
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-   if(stop){end();return}v.srcObject=stream;await v.play();const det=new BarcodeDetector();
-   const loop=async()=>{if(stop||!md.isConnected)return end();try{const r=await det.detect(v);if(r&&r.length)return done(r[0].rawValue)}catch(e){}setTimeout(loop,180)};loop();
+   if(stop){cleanup();return}v.srcObject=stream;await v.play();const det=new BarcodeDetector();
+   const loop=async()=>{if(stop||!md.isConnected)return cleanup();try{const r=await det.detect(v);if(r&&r.length)return done(r[0].rawValue)}catch(e){}setTimeout(loop,180)};loop();
   }else{
    await loadScript(LIB.zx);if(stop)return;reader=new ZXing.BrowserMultiFormatReader();
-   reader.decodeFromConstraints({video:{facingMode:'environment'}},v,(res)=>{if(!md.isConnected)return end();if(res)done(res.getText())});
+   reader.decodeFromConstraints({video:{facingMode:'environment'}},v,(res)=>{if(!md.isConnected)return cleanup();if(res)done(res.getText())});
   }
- }catch(e){const m=md.querySelector('#scM');if(m)m.innerHTML='⚠️ เปิดกล้องไม่ได้ (ต้องอนุญาตกล้อง / เปิดผ่าน https) · กด <b>ถ่ายรูปแทน</b> ได้'}
+ }catch(e){const m=md.querySelector('#scM');if(m)m.innerHTML='เปิดกล้องไม่ได้ (ต้องอนุญาตกล้อง / เปิดผ่าน https) · กด <b>ถ่ายรูปแทน</b> ได้'}
 }
 
 /* ---------- การ์ดสินค้า: บอกตำแหน่ง + แผนผังชั้นวาง ---------- */
 function mmHTML(sid,set){const pw=S.plan.w||1,ph=S.plan.h||1;
  return `<div class="mmi" style="aspect-ratio:${pw}/${ph}"><img src="${S.plan.img}" alt="">${S.shelves.map(s=>{const on=set?set.has(s.id):s.id===sid;
   return `<i class="${on?'on':''}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%">${on&&!set?`<b>${esc(s.name.split(' ')[0])}</b>`:''}</i>`}).join('')}</div>`}
-function pgHTML(s,hi,compact,edit){
+function pgHTML(s,hi,compact,edit,peekMode){
  return `<div class="pg${compact?' cp':''}${hi?' focus':''}">${s.levels.map((lv,i)=>`<div class="pgr"><div class="pgl${edit?' ed':''}"${edit?` onclick="levelMenu(${i})"`:''}><b>${i+1}</b>${lv.name&&!compact?`<small>${esc(lv.name)}</small>`:''}</div><div class="pgs">${
   lv.items.map((p,k)=>{const c=catOf(p),fc=faceN(p);
-   return `<div class="pgi${p.id===hi?' hi':''}" id="${compact?'pgc':'pg'}-${p.id}" style="--cc:${c[2]};filter:brightness(${k%2?.9:1});width:${fc*(compact?36:64)+(fc-1)*2}px" onclick="${compact?`closeAll();showProd('${p.id}')`:`showProd('${p.id}')`}" title="${esc(p.name)}">
-    <span class="n">${k+1}</span>${p.img?`<img src="${p.img}" alt="">`:`<span class="e">${compact?c[1]:c[1].repeat(fc)}</span>`}${compact?'':`<b>${esc(p.name)}</b>`}${!compact&&priceTxt(p)?`<i>${esc(priceTxt(p))}</i>`:''}${fc>1&&!compact?`<u>${fc}F</u>`:''}</div>`}).join('')||(edit?'':'<div class="pge">ว่าง</div>')}${edit?`<div class="pgi add" onclick="openProd(null,${i})">＋</div>`:''}</div></div>`).join('')}</div>`}
-function showProd(pid){
- ensure();const f=findP(pid);if(!f)return;const p=f.p,s=f.s,L=s.levels[f.li].items,n=s.levels.length,c=catOf(p);
- const inO=S.order.find(o=>o.pid===pid),inR=S.restock.find(r=>r.pid===pid&&!r.done),ex=S.expiry.filter(e=>e.pid===pid&&!e.done).sort((a,b)=>a.date<b.date?-1:1)[0];
- const md=modal(`<div class="pcard"><div class="pdi">${thumb(p)}</div><div><h3>${esc(p.name)}</h3><div class="dim">${[p.size,c[1]+' '+c[0]].filter(Boolean).map(esc).join(' · ')}</div>${priceTxt(p)?`<div class="big">${esc(priceTxt(p))}</div>`:''}</div></div>
-  <div class="where"><div class="wl">📍 อยู่ที่</div><div class="wv"><b>${esc(s.name)}</b><span>ชั้น <b>${f.li+1}</b><small>${lvHint(f.li,n)}</small></span><span>ช่อง <b>${f.idx+1}</b><small>จากซ้าย (มี ${L.length})</small></span></div></div>
-  ${S.plan?`<div class="mm" onclick="locateOnMap('${s.id}')">${mmHTML(s.id)}<span class="mmt">🔍 แตะเพื่อดูบนผังใหญ่</span></div>`:''}
-  <div class="sgl">🧱 ตำแหน่งบนชั้นวาง (มองจากหน้าชั้น ซ้าย→ขวา)</div>${pgHTML(s,pid,true)}
-  ${ex?`<div class="alt" style="margin:0 0 8px">📅 หมดอายุ ${thDate(ex.date)} (${dleft(ex.date)<0?'หมดแล้ว':dleft(ex.date)===0?'วันนี้':'อีก '+dleft(ex.date)+' วัน'})</div>`:''}
-  <div class="qa"><button onclick="addOrder('${pid}',this)">🛒<span>${inO?'สั่งแล้ว ×'+inO.qty:'ใส่รายการสั่ง'}</span></button>
-   <button onclick="addRestock('${pid}',this)">📦<span>${inR?'แจ้งแล้ว ✓':'แจ้งของหมด'}</span></button>
-   <button onclick="closeAll();expForm('${pid}')">📅<span>วันหมดอายุ</span></button>
-   <button onclick="closeAll();openShelf('${s.id}','${pid}')">🧱<span>เปิดเชลล์</span></button></div>
+   const clk=peekMode?`peekProduct('${p.id}')`:(compact?`closeAll();showProd('${p.id}')`:`showProd('${p.id}')`);
+   return `<div class="pgi${p.id===hi?' hi':''}" id="${peekMode?'pgp':compact?'pgc':'pg'}-${p.id}" style="--cc:${c[2]};filter:brightness(${k%2?.92:1});width:${fc*(compact?38:64)+(fc-1)*2}px" onclick="${clk}" title="${esc(p.name)}">
+    <span class="n">${k+1}</span>${p.img?`<img src="${p.img}" alt="">`:`<span class="pg-ic">${catIcon(p,compact?16:19)}</span>`}${compact?'':`<b>${esc(p.name)}</b>`}${!compact&&priceTxt(p)?`<i>${esc(priceTxt(p))}</i>`:''}${fc>1?`<u>${fc}F</u>`:''}</div>`}).join('')||(edit?'':'<div class="pge">ว่าง</div>')}${edit?`<div class="pgi add" onclick="openProd(null,${i})">${ico('plus',18)}</div>`:''}</div></div>`).join('')}</div>`}
+
+/* ---------- NON-BLOCKING PEEK SHEET & SHARED PRODUCT DETAIL ---------- */
+let PEEK={sid:null,filter:'all',stage:'list',pid:null};
+function scrollShelfIntoPeek(sid){
+ setTimeout(()=>{
+  const el=document.querySelector(`#layer .sh[data-id="${sid}"]`),w=$('wrap');
+  if(!el||!w)return;
+  const er=el.getBoundingClientRect(),wr=w.getBoundingClientRect();
+  const targetTop=wr.top+(wr.height*0.24);
+  const targetLeft=wr.left+(wr.width*0.5);
+  w.scrollTo({
+   top:Math.max(0,w.scrollTop+(er.top+er.height/2)-targetTop),
+   left:Math.max(0,w.scrollLeft+(er.left+er.width/2)-targetLeft),
+   behavior:isReducedMotion()?'auto':'smooth'
+  });
+ },60);
+}
+function openPeek(sid){
+ ensure();const s=SH(sid);if(!s)return;
+ if(EDIT||STAMP)return;
+ if(TAB!=='map')setTab('map');
+ const wasOpen=!!PEEK.sid;
+ const changedShelf=PEEK.sid!==sid;
+ PEEK.sid=sid;
+ if(changedShelf){PEEK.stage='list';PEEK.pid=null;PEEK.filter='all'}
+ $('peekSheet').classList.add('open');
+ $('peekSheet').setAttribute('aria-hidden','false');
+ document.body.classList.add('has-peek');
+ renderMap();
+ renderPeek(wasOpen);
+ scrollShelfIntoPeek(sid);
+}
+function closePeek(silent){
+ if(!PEEK.sid&&!$('peekSheet').classList.contains('open'))return;
+ PEEK.sid=null;PEEK.pid=null;PEEK.stage='list';
+ $('peekSheet').classList.remove('open');
+ $('peekSheet').setAttribute('aria-hidden','true');
+ $('peekSheet').style.height='';
+ document.body.classList.remove('has-peek');
+ if(!silent)renderMap();
+}
+function setPeekFilter(flt){PEEK.filter=flt;renderPeek(true)}
+function peekProduct(pid){if(!findP(pid))return;PEEK.stage='detail';PEEK.pid=pid;renderPeek(true)}
+function peekBack(){PEEK.stage='list';PEEK.pid=null;renderPeek(true)}
+
+function prodDetailHTML(pid,inPeek){
+ ensure();const f=findP(pid);if(!f)return null;
+ const p=f.p,s=f.s,L=s.levels[f.li].items,n=s.levels.length,c=catOf(p);
+ const inO=S.order.find(o=>o.pid===pid),inR=S.restock.find(r=>r.pid===pid&&!r.done);
+ const ex=S.expiry.filter(e=>e.pid===pid&&!e.done).sort((a,b)=>a.date<b.date?-1:1)[0];
+ const bcId=inPeek?'peekBc':'bc';
+ const header=inPeek
+  ? `<div class="peek-hd" style="margin-bottom:10px">
+      <button type="button" class="sm" onclick="peekBack()" style="color:var(--acc);font-weight:700">${ico('chevL',16)}<span>กลับรายการเชลล์</span></button>
+      <div style="flex:1"></div>
+      <button type="button" class="sm" onclick="closePeek(true);openShelf('${s.id}','${pid}')">${ico('layers',14)}<span>Planogram</span></button>
+      <button type="button" class="ib" style="width:36px;height:36px" onclick="closePeek()" aria-label="ปิด">${ico('x',16)}</button>
+    </div>`
+  : '';
+ const miniMap=(!inPeek&&S.plan)?`<div class="mm" onclick="locateOnMap('${s.id}')">${mmHTML(s.id)}<span class="mmt">${ico('search',12)} แตะเพื่อดูบนผังใหญ่</span></div>`:'';
+ const editBtn=`openProd('${pid}')`;
+ const openShelfBtn=inPeek?`closePeek(true);openShelf('${s.id}','${pid}')`:`closeAll();openShelf('${s.id}','${pid}')`;
+ const expBtn=inPeek?`expForm('${pid}')`:`expForm('${pid}')`;
+ const moveLeft=`moveProd('${pid}',-1,${inPeek?'true':'false'})`;
+ const moveRight=`moveProd('${pid}',1,${inPeek?'true':'false'})`;
+ const closeBtn=inPeek?`closePeek()`:`closeAll()`;
+ return{p,s,f,bcId,html:`${header}
+  <div class="pcard"><div class="pdi${p.img?' has-img':''}">${thumb(p,34)}</div><div style="min-width:0;flex:1"><h3>${esc(p.name)}</h3><div class="dim">${[p.size,c[0]].filter(Boolean).map(esc).join(' · ')}</div>${priceTxt(p)?`<div class="big">${esc(priceTxt(p))}</div>`:''}</div></div>
+  <div class="where"><div class="wl">${ico('pin',13)} อยู่ที่</div><div class="wv"><b>${esc(s.name)}</b><span>ชั้น <b>${f.li+1}</b><small>${lvHint(f.li,n)}</small></span><span>ช่อง <b>${f.idx+1}</b><small>จากซ้าย (มี ${L.length})</small></span></div></div>
+  ${miniMap}
+  <div class="sgl">${ico('layers',14)} ตำแหน่งบนชั้นวาง (มองจากหน้าชั้น ซ้าย→ขวา)</div>${pgHTML(s,pid,true,false,inPeek)}
+  ${ex?`<div class="alt" style="margin:0 0 8px;border-color:rgba(242,95,100,.35);background:var(--bad-soft);color:#ffc2c4">${ico('cal',14)}<span>หมดอายุ ${thDate(ex.date)} (${dleft(ex.date)<0?'หมดแล้ว':dleft(ex.date)===0?'วันนี้':'อีก '+dleft(ex.date)+' วัน'})</span></div>`:''}
+  <div class="qa"><button type="button" onclick="addOrder('${pid}',this)">${ico('cart',19)}<span>${inO?'สั่งแล้ว ×'+inO.qty:'ใส่รายการสั่ง'}</span></button>
+   <button type="button" onclick="addRestock('${pid}',this)">${ico('box',19)}<span>${inR?'แจ้งแล้ว':'แจ้งของหมด'}</span></button>
+   <button type="button" onclick="${expBtn}">${ico('cal',19)}<span>วันหมดอายุ</span></button>
+   <button type="button" onclick="${openShelfBtn}">${ico('layers',19)}<span>เปิดเชลล์</span></button></div>
   <div class="kv"><span>รหัสสินค้า</span><span>${esc(p.code||'—')}</span></div>
   ${p.alias?`<div class="kv"><span>คำค้น / ชื่อเล่น</span><span>${esc(p.alias)}</span></div>`:''}
-  ${p.barcode?'<div class="bcw"><svg id="bc"></svg></div>':'<div class="dim" style="margin-top:10px">ยังไม่มีบาร์โค้ด · กดแก้ไขเพื่อเพิ่ม</div>'}
-  <div class="acts"><button class="btn-p" style="flex:1" onclick="closeAll();openProd('${pid}')">✏️ แก้ไข</button>
-   <button ${f.idx===0?'disabled':''} onclick="moveProd('${pid}',-1)">◀ ย้าย</button><button ${f.idx===L.length-1?'disabled':''} onclick="moveProd('${pid}',1)">ย้าย ▶</button>
-   <button onclick="closeAll()">ปิด</button></div>`);
- if(p.barcode)drawBarcode('bc',p.barcode);
+  ${p.barcode?`<div class="bcw"><svg id="${bcId}"></svg></div>`:'<div class="dim" style="margin-top:10px">ยังไม่มีบาร์โค้ด · กดแก้ไขเพื่อเพิ่ม</div>'}
+  <div class="acts"><button class="btn-p" style="flex:1" onclick="${editBtn}">${ico('edit',15)} แก้ไข</button>
+   <button ${f.idx===0?'disabled':''} onclick="${moveLeft}" aria-label="ย้ายซ้าย">${ico('chevL',16)}</button><button ${f.idx===L.length-1?'disabled':''} onclick="${moveRight}" aria-label="ย้ายขวา">${ico('chevR',16)}</button>
+   <button onclick="${closeBtn}">ปิด</button></div>`};
+}
+
+function renderPeek(animate){
+ if(!PEEK.sid)return;
+ const s=SH(PEEK.sid);if(!s){closePeek();return}
+ const sheet=$('peekSheet'),inner=$('peekInner');
+ let html='',bcVal='',bcId='',focusPgPid='';
+ if(PEEK.stage==='detail'&&PEEK.pid){
+  const d=prodDetailHTML(PEEK.pid,true);
+  if(!d){PEEK.stage='list';PEEK.pid=null;return renderPeek(animate)}
+  html=d.html;bcVal=d.p.barcode||'';bcId=d.bcId;focusPgPid=d.p.id;
+ }else{
+  const items=[];
+  s.levels.forEach((lv,li)=>lv.items.forEach((p,idx)=>{
+   const rs=S.restock.some(r=>r.pid===p.id&&!r.done);
+   const ex=S.expiry.filter(e=>e.pid===p.id&&!e.done).sort((a,b)=>a.date<b.date?-1:1)[0];
+   const expSoon=ex&&dleft(ex.date)<=1;
+   items.push({p,li,idx,rs,ex,expSoon});
+  }));
+  const rsCnt=items.filter(x=>x.rs).length,exCnt=items.filter(x=>x.expSoon).length;
+  const shown=items.filter(x=>PEEK.filter==='rs'?x.rs:PEEK.filter==='exp'?x.expSoon:true);
+  html=`<div class="peek-hd">
+    <div class="peek-hd-tx"><b>${esc(s.name)}</b><small>${s.levels.length} ชั้น · ${items.length} รายการ</small></div>
+    <button type="button" class="sm" onclick="closePeek(true);openShelf('${s.id}')">${ico('layers',14)}<span>Planogram</span></button>
+    <button type="button" class="ib" style="width:36px;height:36px" onclick="editShelfBox('${s.id}')" aria-label="ตั้งค่าเชลล์">${ico('settings',16)}</button>
+    <button type="button" class="ib" style="width:36px;height:36px" onclick="closePeek()" aria-label="ปิด">${ico('x',16)}</button>
+   </div>
+   <div class="chips" style="margin-bottom:8px">
+    <button type="button" class="chip${PEEK.filter==='all'?' on':''}" onclick="setPeekFilter('all')">ทั้งหมด (${items.length})</button>
+    <button type="button" class="chip${PEEK.filter==='rs'?' on':''}" onclick="setPeekFilter('rs')">ต้องเติม (${rsCnt})</button>
+    <button type="button" class="chip${PEEK.filter==='exp'?' on':''}" onclick="setPeekFilter('exp')">ใกล้หมดอายุ (${exCnt})</button>
+   </div>
+   <div class="peek-list">
+    ${shown.length?shown.map(x=>{const p=x.p;return `<button type="button" class="peek-row" onclick="peekProduct('${p.id}')">
+      <div class="rth${p.img?' has-img':''}" style="width:40px;height:40px">${thumb(p,18)}</div>
+      <div class="rtx"><b>${esc(p.name)}</b><small>${[p.size,priceTxt(p),'ชั้น '+(x.li+1)+' ช่อง '+(x.idx+1)].filter(Boolean).map(esc).join(' · ')}</small></div>
+      <div class="peek-tags">${x.rs?'<span class="p-tag rs">เติม</span>':''}${x.expSoon?`<span class="p-tag ex">${dleft(x.ex.date)<0?'หมดแล้ว':dleft(x.ex.date)===0?'วันนี้':'พรุ่งนี้'}</span>`:''}<span style="color:var(--dim);display:flex">${ico('chevR',16)}</span></div>
+     </button>`}).join(''):`<div class="dim" style="padding:18px;text-align:center">${PEEK.filter==='all'?'เชลล์นี้ยังไม่มีสินค้า · กด + เพิ่มสินค้า ด้านล่าง':'ไม่มีรายการในตัวกรองนี้'}</div>`}
+   </div>
+   <div class="acts" style="margin-top:10px">
+    <button type="button" style="flex:1" onclick="openProd(null,0,'${s.id}')">${ico('plus',15)}<span>เพิ่มสินค้า</span></button>
+    <button type="button" class="btn-p" style="flex:1" onclick="closePeek(true);openShelf('${s.id}')">${ico('layers',15)}<span>เปิด Planogram</span></button>
+   </div>`;
+ }
+ const apply=()=>{
+  inner.innerHTML=html;
+  if(animate){inner.classList.remove('morph-in');void inner.offsetWidth;inner.classList.add('morph-in')}
+ };
+ if(animate)morphElHeight(sheet,apply);else apply();
+ inner.scrollTop=0;
+ if(bcVal&&bcId)drawBarcode(bcId,bcVal);
+ if(focusPgPid)setTimeout(()=>{const el=inner.querySelector('.pgi.hi'),pg=el&&el.closest('.pg');if(el&&pg)pg.scrollLeft=el.offsetLeft-pg.clientWidth/2+el.offsetWidth/2},40);
+}
+
+function showProd(pid){
+ const d=prodDetailHTML(pid,false);if(!d)return;
+ const md=modal(d.html,{morph:true});
+ if(d.p.barcode)drawBarcode(d.bcId,d.p.barcode);
  setTimeout(()=>{const el=md.querySelector('.pgi.hi'),pg=el&&el.closest('.pg');if(el&&pg)pg.scrollLeft=el.offsetLeft-pg.clientWidth/2+el.offsetWidth/2},40);
 }
 function scrollHit(){const el=document.querySelector('#layer .sh.hit');if(el)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})}
 function locateOnMap(sid){const s=SH(sid);if(!s)return;closeAll();if(CUR)closeShelf();if(TAB!=='map')setTab('map');if(EDIT)toggleEdit();
- $('q').value='';HITS=new Set([sid]);renderMap();const R=$('results');R.classList.add('on');
- R.innerHTML=`<div class="rh"><b>📍 ${esc(s.name)}</b><small>ไฮไลต์สีส้มบนผัง · แตะเชลล์เพื่อเปิด</small><button class="sm" onclick="clearSearch()">✕</button></div>`;
- setTimeout(scrollHit,60)}
+ $('q').value='';HITS=new Set([sid]);const R=$('results');R.classList.add('on');
+ R.innerHTML=`<div class="rh"><b>${ico('pin',15)} ${esc(s.name)}</b><small>ไฮไลต์สีส้มบนผัง · แตะเชลล์อื่นเพื่อสลับดูได้</small><button class="sm" onclick="clearSearch()" aria-label="ปิด">${ico('x',15)}</button></div>`;
+ openPeek(sid)}
 function hitShelves(kind){ensure();let set=new Set(),label='';
- if(kind==='rs'){S.restock.filter(r=>!r.done).forEach(r=>{const f=findP(r.pid);f&&set.add(f.s.id)});label='📦 เชลล์ที่ต้องเติมของ'}
- else{S.expiry.filter(e=>!e.done&&dleft(e.date)<=1).forEach(e=>{const f=findP(e.pid);f&&set.add(f.s.id)});label='📅 เชลล์ที่มีของใกล้/หมดอายุ'}
- setTab('map');$('q').value='';HITS=set;renderMap();const R=$('results');R.classList.add('on');
- R.innerHTML=`<div class="rh"><b>${label}</b><small>${set.size} จุด</small><button class="sm" onclick="clearSearch()">✕</button></div>`;setTimeout(scrollHit,60)}
+ if(kind==='rs'){S.restock.filter(r=>!r.done).forEach(r=>{const f=findP(r.pid);f&&set.add(f.s.id)});label='เชลล์ที่ต้องเติมของ'}
+ else{S.expiry.filter(e=>!e.done&&dleft(e.date)<=1).forEach(e=>{const f=findP(e.pid);f&&set.add(f.s.id)});label='เชลล์ที่มีของใกล้/หมดอายุ'}
+ closePeek(true);setTab('map');$('q').value='';HITS=set;renderMap();const R=$('results');R.classList.add('on');
+ R.innerHTML=`<div class="rh"><b>${ico(kind==='rs'?'box':'cal',15)} ${label}</b><small>${set.size} จุด</small><button class="sm" onclick="clearSearch()" aria-label="ปิด">${ico('x',15)}</button></div>`;setTimeout(scrollHit,60)}
 
-/* ---------- ผังร้าน (เพิ่มแท็บ + เครื่องหมายบนเชลล์) ---------- */
+/* ---------- ผังร้าน + Floating Pill Dock + Contextual FAB ---------- */
+const CTX_META={
+ map:{ic:'scan',lb:'สแกน',fn:()=>scanSearch()},
+ exp:{ic:'plus',lb:'บันทึก',fn:()=>addExp()},
+ rs:{ic:'plus',lb:'แจ้งเติม',fn:()=>addRs()},
+ ord:{ic:'plus',lb:'เพิ่มสั่ง',fn:()=>addOrd()}
+};
+function updateDockPill(){
+ const dock=$('bnav'),pill=$('dockPill'),btn=dock&&dock.querySelector('button.on');
+ if(!dock||!pill||!btn||btn.offsetWidth===0)return;
+ pill.style.width=btn.offsetWidth+'px';
+ pill.style.transform=`translateX(${btn.offsetLeft-4}px)`;
+}
+function updateCtxFab(anim){
+ const fab=$('ctxFab'),meta=CTX_META[TAB]||CTX_META.map;if(!fab)return;
+ const hide=TAB==='map'&&(EDIT||STAMP);
+ fab.style.display=hide?'none':'';
+ if(!anim){$('ctxFabIc').innerHTML=ico(meta.ic,18);$('ctxFabLbl').textContent=meta.lb;return}
+ fab.classList.add('pop');
+ setTimeout(()=>{$('ctxFabIc').innerHTML=ico(meta.ic,18);$('ctxFabLbl').textContent=meta.lb;fab.classList.remove('pop')},120);
+}
+function runCtxFab(){(CTX_META[TAB]||CTX_META.map).fn()}
+
 function renderMap(){
  ensure();
  $('brand').textContent=S.name||'ผังร้าน';
  const has=!!S.plan,onMap=TAB==='map';
- $('empty').style.display=has?'none':'flex';$('map').style.display=has?'block':'none';$('zoomBox').style.display=has&&onMap?'flex':'none';
- updBadges();if(!onMap)renderTab();
+ $('empty').style.display=has?'none':'flex';
+ $('map').style.display=has?'block':'none';
+ $('zoomBox').style.display=has&&onMap&&!PEEK.sid?'flex':'none';
+ updateCtxFab(false);
+ updBadges();
+ if(!onMap)renderTab();
+ updOrdFloat();
+ requestAnimationFrame(()=>updateDockPill());
  if(!has)return;
  const im=$('planImg');if(im.getAttribute('src')!==S.plan.img)im.src=S.plan.img;
  $('map').classList.toggle('editing',EDIT&&!PAN);
@@ -1270,106 +1730,163 @@ function renderMap(){
  S.expiry.forEach(e=>{if(!e.done&&dleft(e.date)<=1){const f=findP(e.pid);f&&exS.add(f.s.id)}});
  $('layer').innerHTML=S.shelves.map(s=>{
   const n=cnt(s),vert=s.h*ph>s.w*pw*1.6;
-  let cl='sh'+(vert?' vert':'');if(HITS)cl+=HITS.has(s.id)?' hit':' dim';
-  const mk=(exS.has(s.id)?'⏰':'')+(rsS.has(s.id)?'📦':'');
-  return `<div class="${cl}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%">${mk&&!EDIT?`<i class="mk">${mk}</i>`:''}<span class="nm">${esc(s.name)}</span>${n?`<i class="cnt">${n}</i>`:''}${EDIT&&!PAN?'<b class="rz"></b>':''}</div>`}).join('');
+  let cl='sh'+(vert?' vert':'');
+  if(HITS)cl+=HITS.has(s.id)?' hit':' dim';
+  if(!EDIT&&!STAMP&&PEEK.sid===s.id)cl+=' peeked';
+  const bEx=exS.has(s.id)?`<span class="mk-dot ex" title="ใกล้หมดอายุ">${ico('clock',9)}</span>`:'';
+  const bRs=rsS.has(s.id)?`<span class="mk-dot rs" title="ต้องเติม">${ico('box',9)}</span>`:'';
+  const mk=(bEx||bRs)&&!EDIT?`<i class="mk-badges">${bEx}${bRs}</i>`:'';
+  return `<div class="${cl}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%">${mk}<span class="nm">${esc(s.name)}</span>${n?`<i class="cnt">${n}</i>`:''}${EDIT&&!PAN?'<b class="rz"></b>':''}</div>`}).join('');
 }
 function updBadges(){const ids=new Set(allItems().map(x=>x.p.id));
  const set=(id,n)=>{const b=$(id);if(b){b.textContent=n>99?'99+':n;b.classList.toggle('on',n>0)}};
  set('bd-exp',S.expiry.filter(e=>!e.done&&ids.has(e.pid)&&dleft(e.date)<=1).length);
  set('bd-rs',S.restock.filter(r=>!r.done&&ids.has(r.pid)).length);
  set('bd-ord',S.order.filter(o=>ids.has(o.pid)).length)}
-function setTab(t){TAB=t;if(t!=='map'&&EDIT)toggleEdit();
+function setTab(t){
+ const changed=TAB!==t;TAB=t;document.body.dataset.tab=t;
+ if(t!=='map'&&PEEK.sid)closePeek(true);
+ if(t!=='map'&&EDIT)toggleEdit();
  document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  $('wrap').style.display=t==='map'?'':'none';$('tabv').style.display=t==='map'?'none':'block';$('editBtn').style.display=t==='map'?'':'none';
  if(t!=='map'&&!$('q').value.trim())clearSearch(true);
- renderMap();if(t!=='map')$('tabv').scrollTop=0}
-function renderTab(){const v=$('tabv');if(TAB==='exp')v.innerHTML=expHTML();else if(TAB==='rs')v.innerHTML=rsHTML();else if(TAB==='ord')v.innerHTML=ordHTML()}
+ updateCtxFab(changed);
+ renderMap();
+ requestAnimationFrame(()=>updateDockPill());
+ if(t!=='map')$('tabv').scrollTop=0}
+function renderTab(){const v=$('tabv');if(TAB==='exp')v.innerHTML=expHTML();else if(TAB==='rs')v.innerHTML=rsHTML();else if(TAB==='ord')v.innerHTML=ordHTML();updOrdFloat()}
 
-/* ---------- 📅 วันหมดอายุ ---------- */
+/* ---------- วันหมดอายุ ---------- */
 function expHTML(){
  const L=S.expiry.filter(e=>!e.done).map(e=>({e,f:findP(e.pid),d:dleft(e.date)})).filter(x=>x.f).sort((a,b)=>a.d-b.d);
- const G=[['❌ หมดอายุแล้ว — เก็บออกด่วน',x=>x.d<0,'bad'],['🔴 หมดวันนี้',x=>x.d===0,'bad'],['🟠 หมดพรุ่งนี้',x=>x.d===1,'warn'],['🟡 ภายใน 7 วัน',x=>x.d>1&&x.d<=7,'mid'],['🟢 มากกว่า 7 วัน',x=>x.d>7,'ok']];
+ const G=[['หมดอายุแล้ว — เก็บออกด่วน',x=>x.d<0,'bad','alert'],['หมดวันนี้',x=>x.d===0,'bad','clock'],['หมดพรุ่งนี้',x=>x.d===1,'warn','clock'],['ภายใน 7 วัน',x=>x.d>1&&x.d<=7,'mid','cal'],['มากกว่า 7 วัน',x=>x.d>7,'ok','check']];
  const nd=S.expiry.filter(e=>e.done).length,urgent=L.filter(x=>x.d<=1).length;
- return `<div class="tbh"><div><h2>📅 วันหมดอายุ</h2><div class="dim">ติดตามของสด / FF ไม่ให้ค้างชั้น</div></div><button class="btn-p" onclick="addExp()">＋ บันทึก</button></div>
- ${urgent?`<button style="width:100%;margin-bottom:10px" onclick="hitShelves('exp')">🗺️ ดูเชลล์ที่ต้องเก็บของบนผัง</button>`:''}
- ${L.length?G.map(([t,fn,cl])=>{const g=L.filter(fn);return g.length?`<div class="grp ${cl}"><div class="gh">${t}<small>${g.length}</small></div>${g.map(rowExp).join('')}</div>`:''}).join('')
-  :emptyTab('📅','ยังไม่มีรายการ','กด ＋ บันทึก หรือเปิดสินค้าแล้วกด 📅')}
- ${nd?`<button class="link" onclick="clearDone('expiry')">ล้างรายการที่เก็บแล้ว (${nd})</button>`:''}`}
+ return `<div class="tbh"><div><h2>${ico('cal',20)} วันหมดอายุ</h2><div class="dim">ติดตามของสด / FF ไม่ให้ค้างชั้น</div></div><button class="btn-p" onclick="addExp()">${ico('plus',16)} บันทึก</button></div>
+ ${urgent?`<button style="width:100%;margin-bottom:10px" onclick="hitShelves('exp')">${ico('map',16)} ดูเชลล์ที่ต้องเก็บของบนผัง</button>`:''}
+ ${L.length?G.map(([t,fn,cl,ic])=>{const g=L.filter(fn);return g.length?`<div class="grp ${cl}"><div class="gh">${ico(ic,15)}<span>${t}</span><small>${g.length}</small></div>${g.map(rowExp).join('')}</div>`:''}).join('')
+  :emptyTab('cal','ยังไม่มีรายการ','กด บันทึก หรือเปิดสินค้าแล้วกดวันหมดอายุ')}
+ ${nd?`<button class="link" onclick="clearDone('expiry')">${ico('trash',13)} ล้างรายการที่เก็บแล้ว (${nd})</button>`:''}`}
 function rowExp(x){const p=x.f.p,when=x.d<0?`เลยมา ${-x.d} วัน`:x.d===0?'วันนี้':x.d===1?'พรุ่งนี้':`อีก ${x.d} วัน`;
- return `<div class="tr"><div class="rth" onclick="showProd('${p.id}')">${thumb(p)}</div><div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b>
-  <small>${thDate(x.e.date)} · ${when}${x.e.qty?' · '+x.e.qty+' ชิ้น':''}${x.e.note?' · '+esc(x.e.note):''}</small><small class="loc">📍 ${esc(locTxt(x.f))}</small></div>
-  <button class="sm ok" onclick="doneExp('${x.e.id}')">✓ เก็บแล้ว</button></div>`}
-function addExp(){pickProduct('📅 เลือกสินค้าที่จะบันทึกวันหมดอายุ',expForm)}
+ return `<div class="tr"><div class="rth${p.img?' has-img':''}" onclick="showProd('${p.id}')">${thumb(p)}</div><div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b>
+  <small>${thDate(x.e.date)} · ${when}${x.e.qty?' · '+x.e.qty+' ชิ้น':''}${x.e.note?' · '+esc(x.e.note):''}</small><small class="loc">${ico('pin',12)} ${esc(locTxt(x.f))}</small></div>
+  <button class="sm ok" onclick="doneExp('${x.e.id}')">${ico('check',14)} เก็บแล้ว</button></div>`}
+function addExp(){pickProduct(ico('cal',19)+' เลือกสินค้าที่จะบันทึกวันหมดอายุ',expForm)}
 function expForm(pid){ensure();const f=findP(pid);if(!f)return;
- const md=modal(`<h3>📅 บันทึกวันหมดอายุ</h3><div class="pcard sm"><div class="rth">${thumb(f.p)}</div><div><b>${esc(f.p.name)}</b><div class="dim">📍 ${esc(locTxt(f))}</div></div></div>
+ const md=modal(`<h3>${ico('cal',19)} บันทึกวันหมดอายุ</h3><div class="pcard sm"><div class="rth${f.p.img?' has-img':''}">${thumb(f.p)}</div><div><b>${esc(f.p.name)}</b><div class="dim">${ico('pin',12)} ${esc(locTxt(f))}</div></div></div>
   <div class="f"><label>วันหมดอายุ</label><input type="date" id="xd" value="${addD(1)}"></div>
   <div class="chips">${[[0,'วันนี้'],[1,'พรุ่งนี้'],[2,'+2 วัน'],[3,'+3 วัน'],[7,'+7 วัน'],[30,'+30 วัน']].map(([n,t])=>`<button class="chip" data-n="${n}">${t}</button>`).join('')}</div>
   <div class="row"><div class="f"><label>จำนวน (ชิ้น)</label><input id="xq" type="number" inputmode="numeric" min="0" placeholder="ไม่บังคับ"></div>
   <div class="f"><label>หมายเหตุ</label><input id="xn" placeholder="เช่น ล็อตหลังสุด"></div></div>
-  <div class="acts"><button class="btn-p" style="flex:1" id="xs">บันทึก</button><button onclick="closeAll()">ยกเลิก</button></div>`);
+  <div class="acts"><button class="btn-p" style="flex:1" id="xs">บันทึก</button><button onclick="closeAll()">ยกเลิก</button></div>`,{morph:true});
  md.querySelectorAll('.chip[data-n]').forEach(b=>b.onclick=()=>{md.querySelector('#xd').value=addD(+b.dataset.n)});
  md.querySelector('#xs').onclick=()=>{const d=md.querySelector('#xd').value;if(!d)return toast('เลือกวันที่ก่อน');
   S.expiry.push({id:uid(),pid,name:f.p.name,date:d,qty:+md.querySelector('#xq').value||0,note:md.querySelector('#xn').value.trim()});
-  save();closeAll();renderMap();toast('✅ บันทึกหมดอายุ '+thDate(d))}}
-function doneExp(id){const e=S.expiry.find(x=>x.id===id);if(e){e.done=true;save();renderMap();toast('✓ เก็บออกแล้ว')}}
+  save();closeAll();renderMap();if(PEEK.sid)renderPeek();toast('บันทึกหมดอายุ '+thDate(d))}}
+function doneExp(id){const e=S.expiry.find(x=>x.id===id);if(e){e.done=true;save();renderMap();if(PEEK.sid)renderPeek();toast('เก็บออกแล้ว')}}
 
-/* ---------- 📦 เติมของ ---------- */
+/* ---------- เติมของ ---------- */
 function rsHTML(){
  const si=s=>S.shelves.indexOf(s);
  const L=S.restock.map(r=>({r,f:findP(r.pid)})).filter(x=>x.f).sort((a,b)=>si(a.f.s)-si(b.f.s)||a.f.li-b.f.li||a.f.idx-b.f.idx);
  const pend=L.filter(x=>!x.r.done),done=L.filter(x=>x.r.done),groups=[];
  pend.forEach(x=>{let g=groups.find(g=>g.s===x.f.s);if(!g)groups.push(g={s:x.f.s,l:[]});g.l.push(x)});
- return `<div class="tbh"><div><h2>📦 เติมของขึ้นชั้น</h2><div class="dim">เรียงตามเชลล์ เดินเติมทีละจุดได้เลย</div></div><button class="btn-p" onclick="addRs()">＋ แจ้ง</button></div>
- ${pend.length?`<button style="width:100%;margin-bottom:10px" onclick="hitShelves('rs')">🗺️ ดูเชลล์ที่ต้องเติมบนผัง (${groups.length} จุด)</button>`:''}
- ${groups.map(g=>`<div class="grp warn"><div class="gh">🗄️ ${esc(g.s.name)}<small>${g.l.length} รายการ</small></div>${g.l.map(rowRs).join('')}</div>`).join('')}
- ${!pend.length?emptyTab('✅','ไม่มีของต้องเติม','เจอของหมดชั้น → เปิดสินค้าแล้วกด 📦 แจ้งของหมด'):''}
- ${done.length?`<div class="grp ok"><div class="gh">✓ เติมแล้ว<small>${done.length}</small></div>${done.map(rowRs).join('')}<button class="link" onclick="clearDone('restock')">ล้างรายการที่เติมแล้ว</button></div>`:''}`}
+ return `<div class="tbh"><div><h2>${ico('box',20)} เติมของขึ้นชั้น</h2><div class="dim">เรียงตามเชลล์ เดินเติมทีละจุดได้เลย</div></div><button class="btn-p" onclick="addRs()">${ico('plus',16)} แจ้ง</button></div>
+ ${pend.length?`<button style="width:100%;margin-bottom:10px" onclick="hitShelves('rs')">${ico('map',16)} ดูเชลล์ที่ต้องเติมบนผัง (${groups.length} จุด)</button>`:''}
+ ${groups.map(g=>`<div class="grp warn"><div class="gh">${ico('layers',15)}<span>${esc(g.s.name)}</span><small>${g.l.length} รายการ</small></div>${g.l.map(rowRs).join('')}</div>`).join('')}
+ ${!pend.length?emptyTab('check','ไม่มีของต้องเติม','เจอของหมดชั้น → เปิดสินค้าแล้วกดแจ้งของหมด'):''}
+ ${done.length?`<div class="grp ok"><div class="gh">${ico('check',15)}<span>เติมแล้ว</span><small>${done.length}</small></div>${done.map(rowRs).join('')}<button class="link" onclick="clearDone('restock')">${ico('trash',13)} ล้างรายการที่เติมแล้ว</button></div>`:''}`}
 function rowRs(x){const p=x.f.p;return `<div class="tr${x.r.done?' done':''}"><input type="checkbox" class="bigck" ${x.r.done?'checked':''} onchange="togRs('${x.r.id}')">
- <div class="rth" onclick="showProd('${p.id}')">${thumb(p)}</div><div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b><small>${esc(p.size||'')}</small>
- <small class="loc">📍 ชั้น ${x.f.li+1} · ช่อง ${x.f.idx+1}</small></div><button class="sm" onclick="delEntry('restock','${x.r.id}')">✕</button></div>`}
-function addRs(){pickProduct('📦 สินค้าไหนหมดชั้น?',pid=>addRestock(pid))}
+ <div class="rth${p.img?' has-img':''}" onclick="showProd('${p.id}')">${thumb(p)}</div><div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b><small>${esc(p.size||'')}</small>
+ <small class="loc">${ico('pin',12)} ชั้น ${x.f.li+1} · ช่อง ${x.f.idx+1}</small></div><button class="sm" onclick="delEntry('restock','${x.r.id}')" aria-label="ลบ">${ico('x',14)}</button></div>`}
+function addRs(){pickProduct(ico('box',19)+' สินค้าไหนหมดชั้น?',pid=>addRestock(pid))}
 function addRestock(pid,btn){ensure();if(S.restock.find(r=>r.pid===pid&&!r.done))return toast('อยู่ในรายการเติมของแล้ว');
  S.restock.push({id:uid(),pid,at:Date.now(),done:false});save();renderMap();
- if(btn)btn.querySelector('span').textContent='แจ้งแล้ว ✓';toast('📦 เพิ่มในรายการเติมของ')}
-function togRs(id){const r=S.restock.find(x=>x.id===id);if(r){r.done=!r.done;save();renderMap()}}
+ if(btn&&btn.querySelector('span'))btn.querySelector('span').textContent='แจ้งแล้ว';toast('เพิ่มในรายการเติมของ')}
+function togRs(id){const r=S.restock.find(x=>x.id===id);if(r){r.done=!r.done;save();renderMap();if(PEEK.sid)renderPeek()}}
 
-/* ---------- 🛒 สั่งของ ---------- */
+/* ---------- สั่งของ (Stepper Morph + Floating Summary Pill + Morphing Barcode Mode) ---------- */
+let ORD_ZERO=[];
+let _oscKey=null;
+function ordActive(){return S.order.map(o=>({o,f:findP(o.pid)})).filter(x=>x.f)}
 function ordHTML(){
- const L=S.order.map(o=>({o,f:findP(o.pid)})).filter(x=>x.f),tot=L.reduce((a,x)=>a+x.o.qty,0);
- return `<div class="tbh"><div><h2>🛒 รายการสั่งสินค้า</h2><div class="dim">${L.length} รายการ · รวม ${tot} หน่วย</div></div><button class="btn-p" onclick="addOrd()">＋ เพิ่ม</button></div>
- ${L.length?`<div class="grp">${L.map(x=>{const p=x.f.p;return `<div class="tr"><div class="rth" onclick="showProd('${p.id}')">${thumb(p)}</div>
-  <div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b><small>${[p.size,p.code&&'รหัส '+p.code].filter(Boolean).map(esc).join(' · ')}</small><small class="loc">📍 ${esc(locTxt(x.f))}</small></div>
-  <div class="stp"><button onclick="chQty('${x.o.id}',-1)">−</button><b>${x.o.qty}</b><button onclick="chQty('${x.o.id}',1)">＋</button></div></div>`}).join('')}</div>
-  <div class="acts"><button class="btn-p" style="flex:1;padding:13px" onclick="orderScan(0)">📲 โหมดยิงบาร์โค้ดสั่ง</button></div>
-  <div class="acts"><button style="flex:1" onclick="copyOrder()">📋 คัดลอกรายการ</button><button class="btn-d" onclick="clearOrder()">🧹 ล้างทั้งหมด</button></div>
-  <div class="tips">💡 <b>โหมดยิงบาร์โค้ด</b> แสดงบาร์โค้ดทีละรายการแบบเต็มจอพร้อมจำนวน ยิงด้วยเครื่องสั่งสินค้าได้ต่อเนื่อง ไม่ต้องเดินไปหาที่ชั้น</div>`
-  :emptyTab('🛒','ยังไม่มีรายการสั่ง','เปิดสินค้าแล้วกด 🛒 หรือกด ＋ เพิ่ม')}`}
-function addOrd(){pickProduct('🛒 เพิ่มสินค้าที่จะสั่ง',pid=>addOrder(pid))}
-function addOrder(pid,btn){ensure();let o=S.order.find(x=>x.pid===pid);if(o)o.qty++;else S.order.push(o={id:uid(),pid,qty:1});
- save();renderMap();if(btn)btn.querySelector('span').textContent='สั่งแล้ว ×'+o.qty;toast('🛒 '+(findP(pid)||{p:{name:''}}).p.name+' × '+o.qty)}
-function chQty(id,d){const o=S.order.find(x=>x.id===id);if(!o)return;o.qty+=d;if(o.qty<=0)S.order=S.order.filter(x=>x!==o);save();renderMap()}
-function clearOrder(){if(!confirm('ล้างรายการสั่งทั้งหมด?'))return;S.order=[];save();renderMap()}
+ const act=ordActive(),tot=act.reduce((a,x)=>a+x.o.qty,0);
+ const actIds=new Set(act.map(x=>x.f.p.id));
+ ORD_ZERO=ORD_ZERO.filter(pid=>!actIds.has(pid)&&findP(pid));
+ const rows=[
+  ...act.map(x=>({pid:x.f.p.id,f:x.f,qty:x.o.qty})),
+  ...ORD_ZERO.map(pid=>({pid,f:findP(pid),qty:0})).filter(x=>x.f)
+ ];
+ return `<div class="tbh"><div><h2>${ico('cart',20)} รายการสั่งสินค้า</h2><div class="dim tnum">${act.length} รายการ · รวม ${tot} หน่วย</div></div><button class="btn-p" onclick="addOrd()">${ico('plus',16)} เพิ่ม</button></div>
+ ${rows.length?`<div class="grp">${rows.map(r=>{const p=r.f.p;return `<div class="tr${r.qty===0?' is-zero':''}"><div class="rth${p.img?' has-img':''}" onclick="showProd('${p.id}')">${thumb(p)}</div>
+  <div class="rtx" onclick="showProd('${p.id}')"><b>${esc(p.name)}</b><small>${[p.size,p.code&&'รหัส '+p.code].filter(Boolean).map(esc).join(' · ')}</small><small class="loc">${ico('pin',12)} ${esc(locTxt(r.f))}</small></div>
+  <div class="qty-morph">${r.qty>0
+   ?`<div class="qty-step-box"><button type="button" onclick="chQty('${p.id}',-1)" aria-label="ลดจำนวน ${esc(p.name)}">−</button><b>${r.qty}</b><button type="button" onclick="chQty('${p.id}',1)" aria-label="เพิ่มจำนวน ${esc(p.name)}">＋</button></div>`
+   :`<button type="button" class="qty-add-btn" onclick="chQty('${p.id}',1)">${ico('plus',14)}<span>สั่ง</span></button>`}</div></div>`}).join('')}</div>
+  ${ORD_ZERO.length?`<button class="link" onclick="hideOrdZero()">ซ่อนรายการที่เป็น 0 (${ORD_ZERO.length})</button>`:''}
+  <div class="acts"><button style="flex:1" onclick="copyOrder()">${ico('copy',15)} คัดลอกรายการ</button><button class="btn-d" onclick="clearOrder()">${ico('trash',15)} ล้างทั้งหมด</button></div>
+  <div class="tips">ลดจำนวนเหลือ <b>0</b> แล้วแถวจะยังคงอยู่ให้กด <b>+ สั่ง</b> คืนได้ทันที · แถบลอยด้านล่างจะพาเข้า<b>โหมดยิงบาร์โค้ด</b>ได้ทุกเมื่อ</div>`
+  :emptyTab('cart','ยังไม่มีรายการสั่ง','เปิดสินค้าแล้วกดใส่รายการสั่ง หรือกด เพิ่ม')}`}
+function updOrdFloat(){
+ const el=$('ordFloat');if(!el)return;
+ const L=ordActive(),tot=L.reduce((a,x)=>a+x.o.qty,0);
+ const show=TAB==='ord'&&L.length>0&&!PEEK.sid;
+ el.classList.toggle('on',show);
+ document.body.classList.toggle('has-ord-float',show);
+ if(!show)return;
+ const stack=L.slice(0,3).map(x=>`<span>${thumb(x.f.p,14)}</span>`).join('');
+ el.innerHTML=`<div class="ord-f-left"><div class="ord-stack">${stack}</div><div class="ord-f-tx"><b>${L.length} รายการ · รวม ${tot} ชิ้น</b><small>พร้อมยิงบาร์โค้ดสั่งต่อเนื่อง</small></div></div>
+  <button type="button" class="ord-f-cta" onclick="orderScan(0)">${ico('barcode',15)} ยิงบาร์โค้ด ${ico('arrowR',14)}</button>`;
+}
+function hideOrdZero(){ORD_ZERO=[];renderTab()}
+function addOrd(){pickProduct(ico('cart',19)+' เพิ่มสินค้าที่จะสั่ง',pid=>addOrder(pid))}
+function addOrder(pid,btn){ensure();ORD_ZERO=ORD_ZERO.filter(x=>x!==pid);
+ let o=S.order.find(x=>x.pid===pid);if(o)o.qty++;else S.order.push(o={id:uid(),pid,qty:1});
+ save();renderMap();if(btn&&btn.querySelector('span'))btn.querySelector('span').textContent='สั่งแล้ว ×'+o.qty;toast((findP(pid)||{p:{name:''}}).p.name+' × '+o.qty)}
+function chQty(ref,d){
+ ensure();
+ let o=S.order.find(x=>x.pid===ref||x.id===ref);
+ if(o){
+  o.qty+=d;
+  if(o.qty<=0){S.order=S.order.filter(x=>x!==o);if(!ORD_ZERO.includes(o.pid))ORD_ZERO.push(o.pid)}
+ }else if(d>0&&findP(ref)){
+  S.order.push({id:uid(),pid:ref,qty:d});
+  ORD_ZERO=ORD_ZERO.filter(x=>x!==ref);
+ }
+ save();renderMap();
+}
+function clearOrder(){if(!confirm('ล้างรายการสั่งทั้งหมด?'))return;S.order=[];ORD_ZERO=[];save();renderMap()}
 function copyOrder(){const t=S.order.map(o=>{const f=findP(o.pid);return f?`${f.p.name}${f.p.size?' '+f.p.size:''} | รหัส ${f.p.code||'-'} | ${o.qty}`:''}).filter(Boolean).join('\n');
  const msg='รายการสั่ง '+(S.name||'')+' '+thDate(ymd(new Date()))+'\n'+t;
- try{navigator.clipboard.writeText(msg).then(()=>toast('📋 คัดลอกแล้ว'),()=>prompt('คัดลอกข้อความนี้',msg))}catch(e){prompt('คัดลอกข้อความนี้',msg)}}
-function orderScan(i){const L=S.order.map(o=>({o,f:findP(o.pid)})).filter(x=>x.f);if(!L.length)return;i=clamp(i||0,0,L.length-1);closeAll();
+ try{navigator.clipboard.writeText(msg).then(()=>toast('คัดลอกแล้ว'),()=>prompt('คัดลอกข้อความนี้',msg))}catch(e){prompt('คัดลอกข้อความนี้',msg)}}
+function orderScan(i){
+ const L=ordActive();if(!L.length)return;i=clamp(i||0,0,L.length-1);
  const x=L[i],p=x.f.p,v=p.barcode||p.code,last=i===L.length-1;
- modal(`<div class="osc"><div class="dim">รายการที่ ${i+1} / ${L.length}</div><h3 style="margin:6px 0 2px">${esc(p.name)}</h3><div class="dim">${esc(p.size||'')}</div>
-  <div class="oq">จำนวนสั่ง <b>${x.o.qty}</b></div>${v?'<div class="bcw big2"><svg id="obc"></svg></div>':'<div class="dim">ไม่มีบาร์โค้ด/รหัส</div>'}
-  <div class="dim" style="margin-top:6px">รหัสสินค้า ${esc(p.code||'—')}</div>
-  <div class="acts"><button ${i?'':'disabled'} onclick="orderScan(${i-1})">◀ ก่อนหน้า</button>
-  <button class="btn-p" style="flex:1;padding:13px" onclick="${last?"closeAll();toast('✅ ครบทุกรายการแล้ว')":`orderScan(${i+1})`}">${last?'เสร็จ ✓':'ถัดไป ▶'}</button></div></div>`);
+ const pct=Math.round(((i+1)/L.length)*100);
+ const detach=()=>{if(_oscKey){document.removeEventListener('keydown',_oscKey);_oscKey=null}};
+ const onKey=e=>{if(e.key==='ArrowLeft'&&i>0)orderScan(i-1);else if(e.key==='ArrowRight'){if(last){closeAll();toast('ครบทุกรายการแล้ว')}else orderScan(i+1)}else if(e.key==='Escape')closeAll()};
+ modal(`<div class="osc">
+  <div class="osc-hd"><span class="osc-pill">รายการที่ ${i+1} / ${L.length}</span><button type="button" class="sm" onclick="closeAll()" aria-label="ปิด">${ico('x',15)} ปิด</button></div>
+  <div class="osc-prog"><i style="width:${pct}%"></i></div>
+  <h3 style="justify-content:center;margin:4px 0 2px">${esc(p.name)}</h3>
+  <div class="dim">${esc(p.size||'')}</div>
+  <div class="osc-loc">${ico('pin',12)} ${esc(locTxt(x.f))}</div>
+  <div class="oq">จำนวนสั่ง <b>${x.o.qty}</b></div>
+  ${v?'<div class="bcw big2"><svg id="obc"></svg></div>':'<div class="dim" style="padding:18px 0">ไม่มีบาร์โค้ด/รหัส</div>'}
+  <div class="dim" style="margin-top:8px">รหัสสินค้า ${esc(p.code||'—')}</div>
+  <div class="acts"><button ${i?'':'disabled'} style="min-height:48px" onclick="orderScan(${i-1})">${ico('chevL',16)} ก่อนหน้า</button>
+  <button class="btn-p" style="flex:1;min-height:48px" onclick="${last?"closeAll();toast('ครบทุกรายการแล้ว')":`orderScan(${i+1})`}">${last?'เสร็จครบแล้ว '+ico('check',16):'ถัดไป '+ico('chevR',16)}</button></div></div>`,
+  {morph:true,onClose:detach});
+ _oscKey=onKey;document.addEventListener('keydown',onKey);
  if(v)drawBarcode('obc',v)}
-function delEntry(k,id){S[k]=S[k].filter(x=>x.id!==id);save();renderMap()}
-function clearDone(k){S[k]=S[k].filter(x=>!x.done);save();renderMap()}
+function delEntry(k,id){S[k]=S[k].filter(x=>x.id!==id);save();renderMap();if(PEEK.sid)renderPeek()}
+function clearDone(k){S[k]=S[k].filter(x=>!x.done);save();renderMap();if(PEEK.sid)renderPeek()}
 
 /* ---------- เลือกสินค้า (ใช้ร่วมทุกระบบ) ---------- */
 function pickProduct(title,cb){
- const md=modal(`<h3>${title}</h3><div class="inl"><input id="pkq" type="search" autocomplete="off" placeholder="พิมพ์ชื่อ / รหัส / บาร์โค้ด"><button class="sm" id="pks">📷 สแกน</button></div><div id="pkr" class="pkr"></div>`);
+ const md=modal(`<h3>${title}</h3><div class="inl"><input id="pkq" type="search" autocomplete="off" placeholder="พิมพ์ชื่อ / รหัส / บาร์โค้ด"><button class="sm" id="pks">${ico('scan',16)} สแกน</button></div><div id="pkr" class="pkr"></div>`,{morph:true});
  const q=md.querySelector('#pkq'),R=md.querySelector('#pkr');
  const run=()=>{const v=q.value.trim();if(!v){R.innerHTML='<div class="dim" style="padding:10px">พิมพ์เพื่อค้นหา…</div>';return}
-  const r=smartSearch(v);R.innerHTML=(r.alt?`<div class="alt">🔤 แสดงผลของ “${esc(r.alt)}”</div>`:'')+(r.items.slice(0,30).map(x=>rowHTML(x,`data-pid="${x.p.id}"`)).join('')||'<div class="dim" style="padding:10px">ไม่พบ</div>')};
+  const r=smartSearch(v);R.innerHTML=(r.alt?`<div class="alt">${ico('spark',14)} แสดงผลของ “${esc(r.alt)}”</div>`:'')+(r.items.slice(0,30).map(x=>rowHTML(x,`data-pid="${x.p.id}"`)).join('')||'<div class="dim" style="padding:10px">ไม่พบ</div>')};
  q.oninput=run;q.onkeydown=e=>{if(e.key==='Enter'){const el=R.querySelector('[data-pid]');if(el){md.remove();cb(el.dataset.pid)}}};
  R.onclick=e=>{const el=e.target.closest('[data-pid]');if(el){md.remove();cb(el.dataset.pid)}};
  md.querySelector('#pks').onclick=()=>openScanner(c=>{q.value=c;run()},false);
@@ -1379,52 +1896,52 @@ function pickProduct(title,cb){
 function renderShelf(){
  const s=SH(CUR);if(!s)return closeShelf();
  $('pTitle').textContent=s.name;const n=s.levels.length;
- const seg=`<div class="seg"><button class="${SVIEW==='pg'?'on':''}" onclick="SVIEW='pg';renderShelf()">🧱 แผนผังชั้นวาง</button><button class="${SVIEW==='ls'?'on':''}" onclick="SVIEW='ls';renderShelf()">📋 รายการ</button></div>`;
+ const seg=`<div class="seg"><button class="${SVIEW==='pg'?'on':''}" onclick="SVIEW='pg';renderShelf()">${ico('layers',15)} แผนผังชั้นวาง</button><button class="${SVIEW==='ls'?'on':''}" onclick="SVIEW='ls';renderShelf()">${ico('list',15)} รายการ</button></div>`;
  const head=`<div class="dim" style="margin:0 2px 10px">${n} ชั้น · ${cnt(s)} รายการ · ${SVIEW==='pg'?'มองจากหน้าชั้น ซ้าย→ขวา · ความกว้าง = จำนวนหน้า (facing) · แตะเลขชั้นเพื่อตั้งค่า':'แตะสินค้าเพื่อดูรายละเอียด'}</div>`;
- const body=SVIEW==='pg'?pgHTML(s,null,false,true):
-  s.levels.map((lv,i)=>`<div class="lv"><div class="lvh"><b>ชั้น ${i+1}</b>${i===0&&n>1?'<em>บนสุด</em>':''}${i===n-1&&n>1?'<em>ล่างสุด</em>':''}${lv.name?`<span>${esc(lv.name)}</span>`:''}<small>${lv.items.length} รายการ</small><button class="sm" onclick="levelMenu(${i})">⋯</button></div>
-   <div class="prow">${lv.items.map(p=>`<div class="pc" id="pc-${p.id}" onclick="showProd('${p.id}')"><div class="pim">${thumb(p)}</div><b>${esc(p.name)}</b>${p.size?`<small>${esc(p.size)}</small>`:''}${priceTxt(p)?`<div class="pr">${esc(priceTxt(p))}</div>`:''}${p.code?`<code>${esc(p.code)}</code>`:''}</div>`).join('')}
-   <div class="pc add" onclick="openProd(null,${i})">＋<span>เพิ่มสินค้า</span></div></div></div>`).join('');
- $('pBody').innerHTML=seg+head+body+`<div class="acts"><button style="flex:1" onclick="addLevel()">＋ เพิ่มชั้น</button><button style="flex:1" onclick="locateOnMap('${s.id}')">🗺️ ดูบนผัง</button><button class="btn-p" style="flex:1" onclick="$('fl').click()">📄 สแกน Layout</button></div>`;
+ const body=SVIEW==='pg'?pgHTML(s,null,false,true,false):
+  s.levels.map((lv,i)=>`<div class="lv"><div class="lvh"><b>ชั้น ${i+1}</b>${i===0&&n>1?'<em>บนสุด</em>':''}${i===n-1&&n>1?'<em>ล่างสุด</em>':''}${lv.name?`<span>${esc(lv.name)}</span>`:''}<small>${lv.items.length} รายการ</small><button class="sm" onclick="levelMenu(${i})" aria-label="ตั้งค่าชั้น">${ico('more',16)}</button></div>
+   <div class="prow">${lv.items.map(p=>`<div class="pc" id="pc-${p.id}" onclick="showProd('${p.id}')"><div class="pim${p.img?' has-img':''}">${thumb(p,26)}</div><b>${esc(p.name)}</b>${p.size?`<small>${esc(p.size)}</small>`:''}${priceTxt(p)?`<div class="pr">${esc(priceTxt(p))}</div>`:''}${p.code?`<code>${esc(p.code)}</code>`:''}</div>`).join('')}
+   <div class="pc add" onclick="openProd(null,${i})">${ico('plus',24)}<span>เพิ่มสินค้า</span></div></div></div>`).join('');
+ $('pBody').innerHTML=seg+head+body+`<div class="acts"><button style="flex:1" onclick="addLevel()">${ico('plus',15)} เพิ่มชั้น</button><button style="flex:1" onclick="locateOnMap('${s.id}')">${ico('map',15)} ดูบนผัง</button><button class="btn-p" style="flex:1" onclick="$('fl').click()">${ico('file',15)} สแกน Layout</button></div>`;
 }
 function openShelf(id,pid){
- if(!SH(id))return;CUR=id;$('page').classList.add('on');renderShelf();
+ if(!SH(id))return;if(PEEK.sid)closePeek(true);CUR=id;$('page').classList.add('on');renderShelf();
  if(pid)setTimeout(()=>{const el=$('pg-'+pid)||$('pc-'+pid);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
   const pg=el.closest('.pg');el.classList.add(pg?'hi':'flash');pg&&pg.classList.add('focus');
   setTimeout(()=>{el.classList.remove('hi','flash');pg&&pg.classList.remove('focus')},4500)},150);
 }
 
 /* ---------- ฟอร์มสินค้า (เพิ่ม หมวด · คำค้น · facing) ---------- */
-function openProd(pid,li){
+function openProd(pid,li,forcedSid){
  const f=pid?findP(pid):null;const p=f?f.p:{name:'',size:'',price:'',code:'',barcode:'',img:'',cat:'',alias:'',face:''};
- let img=p.img||'';const sid=f?f.s.id:(CUR||(S.shelves[0]&&S.shelves[0].id)),lv0=f?f.li:(li||0);
+ let img=p.img||'';const sid=f?f.s.id:(forcedSid||CUR||(S.shelves[0]&&S.shelves[0].id)),lv0=f?f.li:(li||0);
  if(!sid)return toast('ยังไม่มีเชลล์บนผัง');
  const defCat=p.cat||(()=>{const c={};SH(sid).levels.forEach(l=>l.items.forEach(x=>{if(x.cat)c[x.cat]=(c[x.cat]||0)+1}));return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'other'})();
- const md=modal(`<h3>${f?'✏️ แก้ไขสินค้า':'➕ เพิ่มสินค้า'}</h3>
-  <div class="phb" id="e_ph"></div><button type="button" class="link" id="e_phx">🗑 ลบรูป</button>
+ const md=modal(`<h3>${f?ico('edit',19)+' แก้ไขสินค้า':ico('plus',19)+' เพิ่มสินค้า'}</h3>
+  <div class="phb" id="e_ph"></div><button type="button" class="link" id="e_phx">${ico('trash',13)} ลบรูป</button>
   <div class="f"><label>ชื่อสินค้า *</label><input id="e_n" value="${esc(p.name)}" placeholder="เช่น โออิชิ กรีนที น้ำผึ้งมะนาว"></div>
   <div class="f"><label>คำค้น / ชื่อเล่น (ช่วยให้หาง่าย คั่นด้วยเว้นวรรค)</label><input id="e_al" value="${esc(p.alias||'')}" placeholder="เช่น ชาเขียว oishi น้ำผึ้ง"></div>
   <div class="row"><div class="f"><label>ขนาด</label><input id="e_s" value="${esc(p.size)}" placeholder="เช่น 500 ml"></div>
   <div class="f"><label>ราคา (฿)</label><input id="e_p" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(p.price)}"></div></div>
-  <div class="row"><div class="f"><label>หมวด</label><select id="e_cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===defCat?'selected':''}>${v[1]} ${v[0]}</option>`).join('')}</select></div>
+  <div class="row"><div class="f"><label>หมวด</label><select id="e_cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===defCat?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   <div class="f"><label>หน้ากว้างบนชั้น (facing)</label><input id="e_fc" type="number" min="1" max="6" inputmode="numeric" value="${faceN(p)}"></div></div>
   <div class="f"><label>รหัสสินค้า</label><input id="e_c" value="${esc(p.code)}"></div>
-  <div class="f"><label>บาร์โค้ดสำหรับสั่งสินค้า</label><div class="inl"><input id="e_b" value="${esc(p.barcode)}" inputmode="numeric" placeholder="พิมพ์ หรือกดสแกน"><button type="button" class="sm" id="e_bs">📷 สแกน</button></div></div>
+  <div class="f"><label>บาร์โค้ดสำหรับสั่งสินค้า</label><div class="inl"><input id="e_b" value="${esc(p.barcode)}" inputmode="numeric" placeholder="พิมพ์ หรือกดสแกน"><button type="button" class="sm" id="e_bs">${ico('scan',15)} สแกน</button></div></div>
   <div class="row"><div class="f"><label>เชลล์</label><select id="e_sh">${S.shelves.map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
   <div class="f"><label>ชั้น</label><select id="e_lv"></select></div></div>
-  <div class="acts"><button class="btn-p" style="flex:1" id="e_sv">บันทึก</button>${f?'<button class="btn-d" id="e_del">ลบ</button>':''}<button onclick="closeAll()">ปิด</button></div>`);
+  <div class="acts"><button class="btn-p" style="flex:1" id="e_sv">บันทึก</button>${f?'<button class="btn-d" id="e_del">ลบ</button>':''}<button onclick="closeAll()">ปิด</button></div>`,{morph:true});
  const q=x=>md.querySelector('#'+x);
  const fillLv=v=>{const s=SH(q('e_sh').value);
   q('e_lv').innerHTML=s.levels.map((l,i)=>`<option value="${i}">ชั้น ${i+1}${l.name?' · '+esc(l.name):''}</option>`).join('');
   q('e_lv').value=String(Math.min(v||0,s.levels.length-1))};
  fillLv(lv0);q('e_sh').onchange=()=>fillLv(0);
  const paint=()=>{q('e_ph').classList.toggle('has',!!img);
-  q('e_ph').innerHTML=img?`<img src="${img}">`:'<em>📷</em><span>แตะเพื่อถ่าย<br>หรือเลือกรูป</span>';q('e_phx').style.display=img?'':'none'};
+  q('e_ph').innerHTML=img?`<img src="${img}">`:`<em>${ico('cam',30)}</em><span>แตะเพื่อถ่าย<br>หรือเลือกรูป</span>`;q('e_phx').style.display=img?'':'none'};
  const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';md.appendChild(fi);
  fi.onchange=async()=>{const f2=fi.files[0];fi.value='';if(!f2)return;toast('กำลังย่อรูป…');
-  try{img=(await compress(f2,320,.78)).url;paint()}catch(_){toast('⚠️ อ่านรูปไม่สำเร็จ')}};
+  try{img=(await compress(f2,320,.78)).url;paint()}catch(_){toast('อ่านรูปไม่สำเร็จ')}};
  q('e_ph').onclick=()=>fi.click();q('e_phx').onclick=()=>{img='';paint()};
- q('e_bs').onclick=()=>openScanner(c=>{q('e_b').value=c;toast('✅ '+c)},false);
+ q('e_bs').onclick=()=>openScanner(c=>{q('e_b').value=c;toast(c)},false);
  q('e_sv').onclick=()=>{
   const name=q('e_n').value.trim();if(!name){q('e_n').focus();return toast('ใส่ชื่อสินค้าก่อน')}
   const pv=q('e_p').value.trim();
@@ -1433,29 +1950,37 @@ function openProd(pid,li){
   const s2=SH(q('e_sh').value),l2=+q('e_lv').value;
   if(f){Object.assign(f.p,o);if(s2.id!==f.s.id||l2!==f.li){f.s.levels[f.li].items.splice(f.idx,1);s2.levels[l2].items.push(f.p)}}
   else s2.levels[l2].items.push({id:uid(),...o});
-  save();closeAll();if(CUR)renderShelf();renderMap();if($('q').value.trim())doSearch();toast('✅ บันทึก '+name)};
+  save();closeAll();if(CUR)renderShelf();if(PEEK.sid)renderPeek();renderMap();if($('q').value.trim())doSearch();toast('บันทึก '+name)};
  if(f)q('e_del').onclick=()=>delProd(pid);
  paint();
 }
 
-/* ---------- ตั้งค่า (เพิ่มร้านตัวอย่าง / ดึงข้อมูลเดิม) ---------- */
+/* ---------- ตั้งค่า (เพิ่มตัวสลับโทนสี + ร้านตัวอย่าง / ดึงข้อมูลเดิม) ---------- */
 function openMenu(){
  let ai=false;try{ai=!!localStorage.getItem('sp_gkey')}catch(e){}
- const md=modal(`<h3>⚙️ ตั้งค่า</h3>
-  <div class="eng">🧪 นี่คือ <b>เวอร์ชันทดลอง v2</b> · ข้อมูลแยกจากแอปเดิม ลองเล่นได้เต็มที่ ไม่กระทบของจริง</div>
+ const th=getTheme();
+ const md=modal(`<h3>${ico('settings',19)} ตั้งค่า</h3>
+  <div class="eng">Shelf Planner v2 · ปรับปรุงดีไซน์ Phase 1 (ข้อมูลเดิมแยกปลอดภัย)</div>
+  <div class="f"><label>โทนสีหน้าจอ</label>
+   <div class="theme-grid">
+    <button type="button" class="theme-btn${th==='linear'?' on':''}" data-th="linear" onclick="setTheme('linear')"><span class="sw-row"><i style="background:#0D0D10"></i><i style="background:#222328"></i><i style="background:#5E9EFF"></i></span>Linear Dark</button>
+    <button type="button" class="theme-btn${th==='contrast'?' on':''}" data-th="contrast" onclick="setTheme('contrast')"><span class="sw-row"><i style="background:#111318"></i><i style="background:#252B36"></i><i style="background:#60A5FA"></i></span>Bright Contrast</button>
+    <button type="button" class="theme-btn${th==='seven'?' on':''}" data-th="seven" onclick="setTheme('seven')"><span class="sw-row"><i style="background:#0E1210"></i><i style="background:#1E2721"></i><i style="background:#22C55E"></i></span>7-Eleven</button>
+   </div>
+  </div>
   <div class="f"><label>ชื่อร้าน</label><input id="m_n" value="${esc(S.name)}"></div>
   <div class="dim" style="margin-bottom:12px">${S.shelves.length} เชลล์ · ${allItems().length} รายการสินค้า</div>
-  ${mi('🎮','โหลดร้าน 7-Eleven ตัวอย่าง','ผังจำลอง 15 เชลล์ + สินค้า ~130 รายการ','loadDemo()')}
-  ${mi('📥','ดึงข้อมูลจากแอปเดิม','คัดลอกผังและสินค้าจากแอปเดิมในเครื่องนี้มาลอง','importOld()')}
-  ${mi('📄','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
-  ${mi('🤖','AI อ่าน Layout',ai?'✅ เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
-  ${mi('🗺️','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
-  ${mi('⬇️','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
-  ${mi('⬆️','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
-  ${mi('🧹','ล้างข้อมูลทั้งหมด','','resetAll()')}`);
+  ${mi('store','โหลดร้าน 7-Eleven ตัวอย่าง','ผังจำลอง 15 เชลล์ + สินค้า ~130 รายการ','loadDemo()')}
+  ${mi('download','ดึงข้อมูลจากแอปเดิม','คัดลอกผังและสินค้าจากแอปเดิมในเครื่องนี้มาลอง','importOld()')}
+  ${mi('file','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
+  ${mi('spark','AI อ่าน Layout',ai?'เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
+  ${mi('image','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
+  ${mi('download','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
+  ${mi('upload','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
+  ${mi('trash','ล้างข้อมูลทั้งหมด','','resetAll()')}`,{morph:true});
  md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
 }
-function applyState(d,msg){S=d;ensure();save();closeAll();clearSearch();if(CUR)closeShelf();if(EDIT)toggleEdit();setTab('map');toast(msg,2800)}
+function applyState(d,msg){S=d;ensure();ORD_ZERO=[];if(PEEK.sid)closePeek(true);save();closeAll();clearSearch();if(CUR)closeShelf();if(EDIT)toggleEdit();setTab('map');toast(msg,2800)}
 function importOld(){
  const fromLS=()=>{try{return JSON.parse(localStorage.getItem('sp_state'))}catch(e){return null}};
  const use=d=>{if(!d||!Array.isArray(d.shelves)||!d.shelves.length)return toast('ไม่พบข้อมูลของแอปเดิมในเครื่อง/เบราว์เซอร์นี้',3000);

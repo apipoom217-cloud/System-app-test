@@ -509,7 +509,7 @@ function endDrag(cancel){
 MAP.addEventListener('pointerup',()=>endDrag(false));
 MAP.addEventListener('pointercancel',()=>endDrag(true));
 $('layer').addEventListener('click',e=>{const el=e.target.closest('.sh');if(!el||STAMP)return;
- if(!EDIT)openPeek(el.dataset.id);else if(PAN)editShelfBox(el.dataset.id)});
+ if(!EDIT){if(typeof REC!=='undefined'&&REC)openShelf(el.dataset.id);else openPeek(el.dataset.id)}else if(PAN)editShelfBox(el.dataset.id)});
 let _wt=null;
 $('wrap').addEventListener('pointerdown',e=>{
  if(!$('q').value.trim()&&!HITS&&$('results').classList.contains('on'))clearSearch();
@@ -1158,6 +1158,7 @@ function openCopy(id){
 
 /* ---------- โหมดวางสำเนา ---------- */
 function startStamp(id,withItems){
+ if(typeof REC!=='undefined'&&REC&&typeof stopRec==='function')stopRec();
  if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);
  if(!EDIT)toggleEdit();
  PAN=false;$('stPan').classList.remove('on');
@@ -1211,6 +1212,7 @@ $('layer').addEventListener('click',e=>{if(STAMP){e.stopImmediatePropagation();e
 /* ---------- ปุ่มแก้ผัง: ออกจากโหมดวางด้วย ---------- */
 function toggleEdit(){
  if(!S.plan&&!EDIT)return toast('เลือกรูปแบบแปลนก่อน');
+ if(typeof REC!=='undefined'&&REC&&typeof stopRec==='function')stopRec();
  if(STAMP){STAMP=null;$('stampBar').classList.remove('on');$('stampCss').textContent=''}
  if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);
  EDIT=!EDIT;PAN=false;if(EDIT)clearSearch();
@@ -1690,7 +1692,7 @@ function hitShelves(kind){ensure();let set=new Set(),label='';
 const CTX_META={
  map:{ic:'scan',lb:'สแกน',fn:()=>scanSearch()},
  exp:{ic:'plus',lb:'บันทึก',fn:()=>addExp()},
- rs:{ic:'plus',lb:'แจ้งเติม',fn:()=>addRs()},
+ rs:{ic:'file',lb:'บันทึกเติม',fn:()=>startRec()},
  ord:{ic:'plus',lb:'เพิ่มสั่ง',fn:()=>addOrd()}
 };
 function updateDockPill(){
@@ -1701,7 +1703,7 @@ function updateDockPill(){
 }
 function updateCtxFab(anim){
  const fab=$('ctxFab'),meta=CTX_META[TAB]||CTX_META.map;if(!fab)return;
- const hide=TAB==='map'&&(EDIT||STAMP);
+ const hide=TAB==='map'&&(EDIT||STAMP||(typeof REC!=='undefined'&&REC));
  fab.style.display=hide?'none':'';
  if(!anim){$('ctxFabIc').innerHTML=ico(meta.ic,18);$('ctxFabLbl').textContent=meta.lb;return}
  fab.classList.add('pop');
@@ -2060,6 +2062,154 @@ function buildDemo(){let k=0;
  ['มาม่า ต้มยำกุ้ง','โค้ก','เลย์ คลาสสิค','กระทิงแดง'].forEach(n=>{const pid=by(n);pid&&D.restock.push({id:uid(),pid,at:Date.now(),done:false})});
  [['น้ำดื่มคริสตัล',2],['มาม่า ต้มยำกุ้ง',3],['ไข่ไก่ 7-Select',1]].forEach(([n,q])=>{const pid=by(n);pid&&D.order.push({id:uid(),pid,qty:q})});
  return D}
+  /* ================= บันทึกเติมสินค้า + หน้าเติมของแบบผังร้าน ================= */
+let REC=false,RSV=false,RLT=null,RZ=1;
+(function(){
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .recbar{display:none;flex:none;align-items:center;gap:8px;padding:8px 10px;background:#2f121b;border-bottom:1px solid rgba(242,95,100,.4);font-size:12px;flex-wrap:wrap;z-index:17}
+ .recbar.on{display:flex}.recbar span{flex:1;min-width:160px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ #recBtn.on{background:var(--bad);border-color:var(--bad);color:#fff}
+ #page .pgi{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+ .pgi .rsq{position:absolute;right:3px;bottom:3px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font:800 12px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.38);z-index:2;font-variant-numeric:tabular-nums}
+ .pgi .rsq.ok{background:var(--ok);color:#041a10}
+ .pgi.rsneed{outline:3px solid var(--bad);outline-offset:-1px}
+ .pgi.rsdim{opacity:.24}
+ .pgi.bump{animation:bump .22s ease}
+ @keyframes bump{50%{transform:scale(1.07)}}
+ .rbox{background:var(--hit-soft);border:1px solid rgba(245,165,36,.35);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.55;color:var(--txt)}
+ .rbox.red{background:var(--bad-soft);border-color:rgba(242,95,100,.4)}
+ .rbox-hd{display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:2px}
+ .rsw{position:relative;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9ebef;border-radius:14px;border:1px solid var(--line-strong);max-height:58vh;margin-bottom:10px}
+ .rsm{position:relative;width:100%}
+ .rsm img{display:block;width:100%;pointer-events:none;user-select:none;-webkit-user-select:none}
+ .rsm .sh{cursor:pointer}
+ .rsb{position:absolute;right:1px;bottom:1px;background:var(--bad);color:#fff;font-style:normal;font-weight:800;font-size:clamp(8px,22cqmin,13px);line-height:1.2;border-radius:6px;padding:0 4px;z-index:2;font-variant-numeric:tabular-nums}
+ .rsz{display:flex;gap:6px;justify-content:flex-end;margin:-2px 0 8px}
+ .rsz button{width:40px;height:36px;padding:0;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+ .rsl{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:background-color .15s ease}
+ .rsl:active{background:var(--card)}
+ .rsl-ic{width:34px;height:34px;border-radius:10px;background:var(--hit-soft);color:var(--hit);display:flex;align-items:center;justify-content:center;flex:none}
+ .rsl b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rsl em{font-style:normal;background:var(--bad);color:#fff;font-weight:800;border-radius:999px;padding:2px 9px;font-size:12px;font-variant-numeric:tabular-nums}
+ </style>`);
+ const mic=document.querySelector('.sbox .ib');
+ const btn=`<button class="ib" id="recBtn" onclick="REC?stopRec():startRec()" title="บันทึกเติมสินค้า" aria-label="บันทึกเติมสินค้า">${ico('file',17)}</button>`;
+ mic?mic.insertAdjacentHTML('beforebegin',btn):document.querySelector('.sbox').insertAdjacentHTML('beforeend',btn);
+ const ref=$('stampBar')||$('editBar')||document.querySelector('header.top');
+ ref.insertAdjacentHTML('afterend',`<div id="recBar" class="recbar"><span id="recTx"></span>
+  <button class="sm" onclick="stopRec();setTab('rs')">${ico('box',14)} ไปหน้าเติมของ</button>
+  <button class="sm btn-p" onclick="stopRec()">เสร็จ</button></div>`);
+})();
+
+/* ---------- ตัวช่วย ---------- */
+const rsPend=pid=>S.restock.find(r=>r.pid===pid&&!r.done);
+const rsQ=r=>Math.max(1,+r.qty||1);
+function rsByShelf(){ensure();const m={};
+ S.restock.forEach(r=>{if(r.done)return;const f=findP(r.pid);if(!f)return;
+  const g=m[f.s.id]||(m[f.s.id]={s:f.s,n:0,q:0});g.n++;g.q+=rsQ(r)});return m}
+function rsTotal(){let n=0,q=0;Object.values(rsByShelf()).forEach(g=>{n+=g.n;q+=g.q});return{n,q}}
+
+/* ---------- โหมดบันทึก ---------- */
+function startRec(){
+ if(!S.plan)return toast('ยังไม่มีผังร้าน');
+ ensure();closeAll();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(CUR)closeShelf();if(TAB!=='map')setTab('map');if(EDIT)toggleEdit();
+ if(typeof STAMP!=='undefined'&&STAMP&&typeof stopStamp==='function')stopStamp();
+ REC=true;RLT=null;$('recBtn').classList.add('on');$('recBar').classList.add('on');
+ recUI();updateCtxFab(false);renderMap();toast('แตะเชลล์ แล้วแตะสินค้าที่ต้องเติม',2600);
+}
+function recUI(){if(!REC)return;const t=rsTotal();
+ $('recTx').innerHTML=`${ico('file',14)}<span><b>โหมดบันทึกเติมสินค้า</b> · แตะเชลล์ → แตะสินค้า · รอเติม <b class="tnum">${t.n}</b> รายการ / <b class="tnum">${t.q}</b> ชิ้น</span>`}
+function stopRec(){
+ if(!REC)return;REC=false;RLT=null;
+ $('recBtn').classList.remove('on');$('recBar').classList.remove('on');
+ updateCtxFab(false);
+ if(CUR)closeShelf();else renderMap();
+ const t=rsTotal();if(t.n)toast(`บันทึกแล้ว · รอเติม ${t.n} รายการ ${t.q} ชิ้น`,2600);
+}
+
+/* ---------- ห่อฟังก์ชันเดิม ---------- */
+const _setTab=setTab;
+setTab=function(t){if(REC&&t!=='map')stopRec();_setTab(t)};
+const _closeShelf=closeShelf;
+closeShelf=function(){RSV=false;_closeShelf();if(REC)recUI()};
+function rsOpen(id){RSV=true;openShelf(id)}
+
+/* ---------- หน้าเชลล์ในโหมดบันทึก / เติมของ ---------- */
+const _renderShelf=renderShelf;
+renderShelf=function(){
+ if(!REC&&!RSV)return _renderShelf();
+ const s=SH(CUR);if(!s)return closeShelf();
+ $('pTitle').textContent=s.name;
+ const g=rsByShelf()[s.id]||{n:0,q:0};
+ const top=REC
+  ?`<div class="rbox red"><div class="rbox-hd">${ico('file',15)}<span>โหมดบันทึกเติม</span></div>แตะสินค้า 1 ครั้ง = <b>+1 ชิ้น</b> · แตะ 2 ครั้งติดกัน = <b>ล้าง</b><br>เชลล์นี้: <b id="rsSum" class="tnum">${g.n} รายการ · ${g.q} ชิ้น</b></div>`
+  :`<div class="rbox"><div class="rbox-hd">${ico('box',15)}<span>เติมของ</span></div>เลขมุมขวาล่าง = จำนวนที่ต้องเติม · เติมเสร็จแล้วแตะสินค้า (แตะซ้ำ = ยกเลิก)<br>เชลล์นี้เหลือ: <b id="rsSum" class="tnum">${g.n} รายการ · ${g.q} ชิ้น</b></div>`;
+ const acts=REC
+  ?`<div class="acts"><button style="flex:1" onclick="closeShelf()">${ico('chevL',15)} เลือกเชลล์อื่น</button><button class="btn-p" style="flex:1" onclick="stopRec()">${ico('check',15)} บันทึกเสร็จ</button></div>`
+  :`<div class="acts"><button style="flex:1" onclick="closeShelf()">${ico('chevL',15)} กลับผังเติมของ</button><button class="btn-p" style="flex:1" onclick="rsDoneShelf('${s.id}')">${ico('check',15)} เติมครบทั้งเชลล์</button></div>`;
+ $('pBody').innerHTML=top+pgHTML(s,null,false,false,false)+acts;
+ paintRs();
+};
+function paintRs(){
+ const b=$('pBody');if(!b)return;
+ b.querySelectorAll('.pgi[id^="pg-"]').forEach(el=>{
+  const pid=el.id.slice(3),r=rsPend(pid),d=!r&&S.restock.find(x=>x.pid===pid&&x.done);
+  let q=el.querySelector('.rsq');
+  el.classList.toggle('rsneed',!!r);
+  el.classList.toggle('rsdim',RSV&&!r&&!d);
+  if(r||(RSV&&d)){if(!q){q=document.createElement('span');el.appendChild(q)}
+   q.className='rsq'+(r?'':' ok');q.textContent=r?rsQ(r):'✓'}
+  else if(q)q.remove();
+ });
+ const s=SH(CUR),g=(s&&rsByShelf()[s.id])||{n:0,q:0},sm=$('rsSum');
+ if(sm)sm.textContent=g.n+' รายการ · '+g.q+' ชิ้น';
+ recUI();if(typeof updBadges==='function')updBadges();
+}
+
+/* ---------- แตะสินค้า ---------- */
+$('pBody').addEventListener('click',e=>{
+ if(!REC&&!RSV)return;
+ const el=e.target.closest('.pgi');if(!el||!el.id.startsWith('pg-'))return;
+ e.stopPropagation();e.preventDefault();
+ const pid=el.id.slice(3),now=Date.now();ensure();
+ if(REC){
+  if(RLT&&RLT.pid===pid&&now-RLT.t<400){
+   S.restock=S.restock.filter(r=>!(r.pid===pid&&!r.done));RLT=null;toast('ล้างออกจากรายการเติม')}
+  else{
+   let r=rsPend(pid);
+   if(r)r.qty=rsQ(r)+1;else S.restock.push(r={id:uid(),pid,at:now,done:false,qty:1});
+   r.at=now;RLT={pid,t:now};const f=findP(pid);toast((f?f.p.name:'')+' · เติม '+r.qty+' ชิ้น')}
+ }else{
+  const r=rsPend(pid);
+  if(r){r.done=true;r.doneAt=now;toast('เติมแล้ว')}
+  else{const d=S.restock.filter(x=>x.pid===pid&&x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0))[0];
+   if(!d)return;d.done=false;toast('ยกเลิก')}
+ }
+ save();paintRs();el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+},true);
+
+function rsDoneShelf(sid){
+ const s=SH(sid),ids=new Set();s.levels.forEach(l=>l.items.forEach(p=>ids.add(p.id)));
+ let n=0;S.restock.forEach(r=>{if(!r.done&&ids.has(r.pid)){r.done=true;r.doneAt=Date.now();n++}});
+ if(!n)return toast('เชลล์นี้ไม่มีของต้องเติม');
+ save();closeShelf();toast('เติมครบ '+s.name);
+}
+
+/* ---------- แท็บเติมของ = ผังร้าน ---------- */
+function rsHTML(){
+ ensure();const G=rsByShelf(),t=rsTotal(),done=S.restock.filter(r=>r.done&&findP(r.pid)).length;
+ const list=Object.values(G).sort((a,b)=>S.shelves.indexOf(a.s)-S.shelves.indexOf(b.s));
+ const map=S.plan?`<div class="rsz"><button onclick="rsZoom(-1)" aria-label="ย่อผัง">${ico('minus',16)}</button><button onclick="rsZoom(1)" aria-label="ขยายผัง">${ico('plus',16)}</button></div>
+  <div class="rsw" id="rsw"><div class="rsm" style="width:${RZ*100}%"><img src="${S.plan.img}" alt="">
+  ${S.shelves.map(s=>{const g=G[s.id],vert=s.h*(S.plan.h||1)>s.w*(S.plan.w||1)*1.6;
+   return `<div class="sh${vert?' vert':''}${g?' hit':' dim'}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%" onclick="${g?`rsOpen('${s.id}')`:`toast('เชลล์นี้ไม่มีของต้องเติม')`}"><span class="nm">${esc(s.name)}</span>${g?`<i class="rsb">${g.q}</i>`:''}</div>`}).join('')}
+  </div></div>`:'';
+ return `<div class="tbh"><div><h2>${ico('box',20)} เติมของขึ้นชั้น</h2><div class="dim tnum">${t.n?`ต้องเติม ${list.length} เชลล์ · ${t.n} รายการ · ${t.q} ชิ้น · แตะเชลล์สีส้มเพื่อดูตำแหน่ง`:'ยังไม่มีรายการ'}</div></div><button class="btn-p" onclick="startRec()">${ico('file',15)} บันทึก</button></div>
+ ${t.n?map:emptyTab('check','ไม่มีของต้องเติม','กดปุ่มบันทึกข้างช่องค้นหา หรือปุ่มบันทึกเติมด้านล่าง')}
+ ${list.map(g=>`<div class="rsl" onclick="rsOpen('${g.s.id}')"><span class="rsl-ic">${ico('layers',16)}</span><b>${esc(g.s.name)}</b><small class="dim tnum">${g.n} รายการ</small><em>${g.q}</em></div>`).join('')}
+ ${done?`<button class="link" onclick="clearDone('restock')">${ico('trash',13)} ล้างรายการที่เติมแล้ว (${done})</button>`:''}`;
+}
+function rsZoom(d){RZ=clamp(RZ+d*.5,1,4);const m=document.querySelector('#rsw .rsm');if(m)m.style.width=(RZ*100)+'%'}
 </script>
 </body>
 </html>

@@ -423,6 +423,15 @@ function toCanvas(im,max){const sc=Math.min(1,max/Math.max(im.naturalWidth,im.na
 async function compress(file,max,q,type){const c=toCanvas(await fileToImg(file),max);
  let u=c.toDataURL(type||'image/webp',q);if(!u.startsWith('data:'+(type||'image/webp')))u=c.toDataURL('image/jpeg',q);
  return{url:u,w:c.width,h:c.height}}
+async function blobToCompressed(blob,max=320,q=0.78,type){
+ const obj=URL.createObjectURL(blob);
+ try{
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('เปิดรูปไม่ได้'));i.src=obj});
+  const c=toCanvas(im,max);
+  let u=c.toDataURL(type||'image/webp',q);if(!u.startsWith('data:'+(type||'image/webp')))u=c.toDataURL('image/jpeg',q);
+  return{url:u,w:c.width,h:c.height};
+ }finally{URL.revokeObjectURL(obj)}
+}
 
 /* ---------- BARCODE อ่านจากรูป ---------- */
 async function decodeBarcode(file){
@@ -853,16 +862,31 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
  .li2 .ck{width:20px;height:20px;flex:none;margin-top:6px}
  .li2 .bd{flex:1;min-width:0}
  .li2 .cr{display:block;max-width:100%;height:30px;object-fit:contain;object-position:left;background:#fff;border-radius:4px;margin-bottom:4px}
- .li2 input{padding:6px 8px;font-size:13px}
- .g6{display:grid;grid-template-columns:.6fr .6fr 1fr .9fr 1.1fr 1.4fr;gap:5px;margin-top:5px}
+ .li2 input{padding:6px 7px;font-size:12px;width:100%;min-width:0}
+ .g6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
  .eng{font-size:12px;line-height:1.6;padding:9px 11px;border-radius:10px;background:#13233d;border:1px solid #24416d;margin-bottom:10px}
  .eng a{color:var(--acc)}
+ .ly-imgbar{background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+ .ly-th{flex:none;width:50px;height:50px;border-radius:10px;border:1px solid var(--line);background:var(--card2,rgba(255,255,255,.04));padding:0;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;color:var(--dim);cursor:pointer}
+ .ly-th.has{background:#fff}
+ .ly-th img{width:100%;height:100%;object-fit:contain;display:block}
+ .ly-th-tag{position:absolute;left:2px;right:2px;bottom:2px;font-size:9px;line-height:1.2;padding:1px 3px;border-radius:4px;background:rgba(13,13,16,.78);color:#fff;text-align:center;pointer-events:none}
+ .ly-th.loading{animation:lyPulse 1s ease-in-out infinite}
+ @keyframes lyPulse{0%,100%{opacity:1}50%{opacity:.45}}
+ .ph-acts{display:flex;justify-content:center;align-items:center;gap:10px;margin:8px 0 12px;flex-wrap:wrap}
+ .ph-acts .link{margin:0;width:auto}
+ .ip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+ .ip-card{aspect-ratio:1;background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+ .ip-card.busy{opacity:.45;pointer-events:none}
+ .ip-card img{width:100%;height:100%;object-fit:contain;display:block}
+ .ip-src{position:absolute;left:2px;right:2px;bottom:2px;font-size:9px;line-height:1.2;padding:1px 3px;border-radius:4px;background:rgba(13,13,16,.72);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;pointer-events:none}
  </style>`);
 })();
 const pad2=n=>String(n).padStart(2,'0');
 const med=a=>{a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0};
 let LY=null;
-function lyNew(){LY={items:[],totals:{},shelf:'',sheets:0,engine:''}}
+function lyNew(){LY={items:[],totals:{},shelf:'',sheets:0,engine:'',_autoRan:false,_imgJob:null}}
+function lyStopImgJob(){if(LY&&LY._imgJob){LY._imgJob.stop=true;try{LY._imgJob.ac.abort()}catch(e){}LY._imgJob=null}}
 
 /* ---------- เลือกไฟล์ ---------- */
 $('fl').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
@@ -871,7 +895,7 @@ $('fl').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.lengt
 async function runLayout(files){
  if(!Array.isArray(files))files=[files];
  let root=document.querySelector('#lyRoot');
- const md=root?root.closest('.mask'):modal(`<h3>📄 สแกน Layout</h3><div id="lyRoot"></div>`);
+ const md=root?root.closest('.mask'):modal(`<h3>📄 สแกน Layout</h3><div id="lyRoot"></div>`,{onClose:()=>lyStopImgJob()});
  root=md.querySelector('#lyRoot');
  let useAI=!!localStorage.getItem('sp_gkey');
  for(let i=0;i<files.length;i++){
@@ -912,8 +936,9 @@ Two kinds of labels:
 1) LEVEL HEADER: shows "ชั้นที่" and a big 2-digit number (e.g. 01). Its small line like "645 01/0/10" = shelf 645, level 01, total 10 products.
 2) PRODUCT LABEL: Thai product name on the top line (may end with a size like 54ก.), size at left (e.g. 54G.), big price at right (e.g. 50.00 บาท), and a small line like "4109192 645 01/2/10 1F" = product code 4109192, shelf 645, level 01, position 2 of 10, facing 1F. Then a barcode.
 Read EVERY product label. Copy Thai names exactly as printed (do not translate; keep prefixes like H, VT, @Goplana). Use the small code line for level/pos/total. If something is unreadable use "" — never invent.
+Also add "query": a clean Thai + brand product search query for Google Images in Thailand (expand abbreviated convenience-store Thai label names into full brand + product name + flavor + size; strip prefixes like H, VT, @; never invent unrelated products).
 Return JSON only:
-{"shelf":"645","levels":[{"level":1,"total":10}],"items":[{"level":1,"pos":2,"total":10,"name":"ล็อตเตอร์ใส้ช็อก 54ก.","size":"54G","price":50,"code":"4109192","face":"1F"}]}`;
+{"shelf":"645","levels":[{"level":1,"total":10}],"items":[{"level":1,"pos":2,"total":10,"name":"ล็อตเตอร์ใส้ช็อก 54ก.","size":"54G","price":50,"code":"4109192","face":"1F","query":"ลอตเต้ ช็อกโกแลต 54g"}]}`;
 async function readAI(file,prog){
  const key=localStorage.getItem('sp_gkey'),model=localStorage.getItem('sp_gmodel')||'gemini-2.5-flash';
  prog(.1,'กำลังเตรียมรูป…');
@@ -936,7 +961,8 @@ async function readAI(file,prog){
  let o;try{o=JSON.parse(txt)}catch(e){throw new Error('AI ตอบกลับไม่เป็นรูปแบบที่อ่านได้')}
  const totals={};(o.levels||[]).forEach(l=>{if(+l.level&&+l.total)totals[+l.level]=+l.total});
  const items=(o.items||[]).map(x=>({lv:+x.level||0,pos:+x.pos||0,tot:+x.total||0,name:String(x.name||'').trim(),size:String(x.size||'').trim(),
-  price:x.price===''||x.price==null||isNaN(parseFloat(x.price))?'':parseFloat(x.price),code:String(x.code||'').replace(/\D/g,''),barcode:'',face:String(x.face||''),crop:''}));
+  price:x.price===''||x.price==null||isNaN(parseFloat(x.price))?'':parseFloat(x.price),code:String(x.code||'').replace(/\D/g,''),barcode:'',face:String(x.face||''),crop:'',
+  query:String(x.query||'').trim(),img:'',cands:null,imgState:'',imgCleared:false}));
  if(!items.length)throw new Error('AI ไม่เจอป้ายสินค้าในรูป');
  prog(1,'เสร็จแล้ว');
  return{shelf:String(o.shelf||''),totals,items};
@@ -1000,7 +1026,7 @@ async function readOffline(file,prog){
   xs.slice(1).forEach((x,i)=>{const d=x-xs[i];if(d>cw)dx.push(d)})});
  let W=med(dx);if(!W)W=cw*3.4;if(!H||H>W*1.2)H=W*.57;
  const items=anchors.map(a=>{const loc=resolveLoc(a.lv,a.rest,totals);
-  return{lv:a.lv,pos:loc.pos,tot:loc.tot,name:'',size:'',price:'',code:a.code,barcode:'',face:a.face,crop:'',_a:a}});
+  return{lv:a.lv,pos:loc.pos,tot:loc.tot,name:'',size:'',price:'',code:a.code,barcode:'',face:a.face,crop:'',query:'',img:'',cands:null,imgState:'',imgCleared:false,_a:a}});
  const TH=/([\u0E00-\u0E7F])\s+(?=[\u0E00-\u0E7F])/g;
  await WK.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
  for(let k=0;k<items.length;k++){
@@ -1028,37 +1054,131 @@ async function readOffline(file,prog){
 }
 
 /* ---------- หน้าตรวจก่อนเพิ่ม ---------- */
+function lyThumbHTML(it){
+ if(it.img){
+  const tag=it.imgState==='old'?'เดิม':it.imgState==='web'?'เว็บ':'';
+  return `<img src="${it.img}" alt="">${tag?`<span class="ly-th-tag">${tag}</span>`:''}`;
+ }
+ if(it.imgState==='loading')return `<span class="ly-th-spin">${ico('spark',16)}</span><span class="ly-th-tag">…</span>`;
+ return `${ico('image',17)}${it.imgState==='miss'?'<span class="ly-th-tag">ไม่พบ</span>':''}`;
+}
+function paintLyThumb(root,i){
+ if(!root||!LY||!LY.items[i])return;
+ const el=root.querySelector(`.li2[data-i="${i}"] .ly-th`);if(!el)return;
+ const it=LY.items[i];
+ el.classList.toggle('has',!!it.img);
+ el.classList.toggle('loading',it.imgState==='loading');
+ el.innerHTML=lyThumbHTML(it);
+}
+function updateLyImgBar(root){
+ if(!root||!LY)return;
+ const on=LY.items.filter(x=>!x.off);
+ const have=on.filter(x=>!!x.img).length;
+ const miss=on.filter(x=>!x.img&&(x.name||x.query)).length;
+ const cnt=root.querySelector('#lyImgCnt');if(cnt)cnt.textContent=`${have}/${on.length}`;
+ const btn=root.querySelector('#lyFetchImg');
+ if(btn){
+  const running=!!LY._imgJob;
+  btn.textContent=running?'⏹ หยุดดึงรูป':(miss?`🖼️ ดึงรูปที่ยังไม่มี (${miss})`:'✅ มีรูปครบแล้ว');
+  btn.disabled=!running&&!miss;
+ }
+}
+async function lyFetchAllImgs(md){
+ const root=md&&md.querySelector('#lyRoot');
+ if(!root||!LY)return;
+ if(LY._imgJob){lyStopImgJob();updateLyImgBar(root);toast('หยุดดึงรูปแล้ว');return}
+ if(!getImgWorker()){toast('ยังไม่ได้ตั้งค่า Cloudflare Worker');return openImgCfg(()=>{if(getImgWorker())lyReview(md)})}
+ lySync(root);
+ const todo=LY.items.map((it,i)=>({it,i})).filter(x=>!x.it.off&&!x.it.img&&(x.it.name||x.it.query));
+ if(!todo.length){updateLyImgBar(root);return toast('ทุกรายการมีรูปแล้ว')}
+ const job=LY._imgJob={ac:new AbortController(),stop:false};
+ updateLyImgBar(root);
+ let idx=0,ok=0,lastErr='';
+ const worker=async()=>{
+  while(!job.stop&&!job.ac.signal.aborted){
+   const cur=todo[idx++];if(!cur)break;
+   const r=md.querySelector('#lyRoot');if(!LY||!r||!r.isConnected)return;
+   const {it,i}=cur;
+   if(it.off||it.img)continue;
+   it.imgState='loading';paintLyThumb(r,i);updateLyImgBar(r);
+   try{
+    const res=await searchWebImages(buildImgQuery(it),6,job.ac.signal);
+    if(job.stop||job.ac.signal.aborted||!LY)return;
+    it.cands=res.images||[];
+    const hit=await pickFirstWorkingImg(it.cands,job.ac.signal);
+    if(job.stop||job.ac.signal.aborted||!LY)return;
+    if(hit){it.img=hit.dataUrl;it.imgState='web';it.imgCleared=false;ok++}
+    else it.imgState='miss';
+   }catch(e){
+    if(job.stop||job.ac.signal.aborted)return;
+    it.imgState='miss';lastErr=e.message||String(e);
+   }
+   const r2=md.querySelector('#lyRoot');
+   if(r2&&r2.isConnected){paintLyThumb(r2,i);updateLyImgBar(r2)}
+  }
+ };
+ await Promise.all([worker(),worker(),worker()]);
+ if(LY&&LY._imgJob===job){
+  LY._imgJob=null;
+  const r3=md.querySelector('#lyRoot');if(r3&&r3.isConnected)updateLyImgBar(r3);
+  if(!job.stop){
+   if(!ok&&lastErr)toast(`ดึงรูปไม่สำเร็จ: ${lastErr}`,3600);
+   else toast(`🖼️ ดึงรูปได้ ${ok}/${todo.length} รายการ`,3000);
+  }
+ }
+}
 function lyReview(md){
  const root=md.querySelector('#lyRoot');if(!root)return;
  if(!S.shelves.length){root.innerHTML='<div class="dim">ยังไม่มีเชลล์บนผัง · วาดเชลล์ก่อน แล้วค่อยสแกน</div>';return}
+ const oldImg={};allItems().forEach(x=>{if(x.p.code&&x.p.img)oldImg[x.p.code]=x.p.img});
+ LY.items.forEach(it=>{if(!it.img&&!it.imgCleared&&it.code&&oldImg[it.code]){it.img=oldImg[it.code];it.imgState='old'}});
  LY.items.sort((a,b)=>(a.lv||99)-(b.lv||99)||(a.pos||99)-(b.pos||99));
  const groups={};LY.items.forEach((it,i)=>{(groups[it.lv||0]=groups[it.lv||0]||[]).push(i)});
  const keys=Object.keys(groups).map(Number).sort((a,b)=>(a||99)-(b||99));
  const nm=s=>norm(s);
  const match=LY.shelf&&(S.shelves.find(s=>nm(s.name)===nm(LY.shelf))||S.shelves.find(s=>nm(s.name).includes(nm(LY.shelf))));
  const def=(match||SH(CUR)||S.shelves[0]).id;
+ const wUrl=getImgWorker();
+ const imgBar=wUrl
+  ?`<div class="ly-imgbar"><span class="dim" style="flex:1;min-width:90px">รูปสินค้า: <b id="lyImgCnt" class="tnum">0/0</b></span><button type="button" class="sm btn-p" id="lyFetchImg">ดึงรูป</button><button type="button" class="ib" id="lyImgCfg" title="ตั้งค่า Worker ดึงรูป" aria-label="ตั้งค่า Worker ดึงรูป">${ico('settings',15)}</button></div>`
+  :`<div class="ly-imgbar"><span class="dim" style="flex:1">อยากดึงรูปสินค้าจากเน็ตอัตโนมัติ?</span><button type="button" class="sm" id="lyImgCfg">${ico('image',14)} ตั้งค่า Worker</button></div>`;
  root.innerHTML=`<div class="eng">อ่านด้วย <b>${esc(LY.engine)}</b> · ${LY.sheets} แผ่น · พบ <b>${LY.items.length}</b> รายการ ใน ${keys.filter(Boolean).length} ชั้น
    ${LY.shelf?`· รหัสเชลล์บนกระดาษ <b>${esc(LY.shelf)}</b>${match?' ✅':' <span class="ngc">(ไม่พบเชลล์ชื่อนี้บนผัง)</span>'}`:''}
    ${/ออฟไลน์/.test(LY.engine)?'<br>💡 ชื่อภาษาไทยยังไม่แม่น? <a href="#" onclick="event.preventDefault();openAI()">เปิดใช้ AI อ่าน Layout</a>':''}</div>
+  ${imgBar}
   <div class="row"><div class="f"><label>ใส่ลงเชลล์</label><select id="lyS">${S.shelves.map(s=>`<option value="${s.id}" ${s.id===def?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
   <div class="f"><label>วิธีเพิ่ม</label><select id="lyM"><option value="rep">แทนที่ของเดิมในชั้นที่สแกน</option><option value="add">เพิ่มต่อท้ายของเดิม</option></select></div></div>
   <label class="dim" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="lyBC" checked style="width:18px;height:18px">ถ้าอ่านบาร์โค้ดไม่ได้ ให้ใช้รหัสสินค้าเป็นบาร์โค้ด</label>
-  <div class="dim" style="margin-bottom:8px">ช่องเล็กเรียงตามนี้: ชั้น · ลำดับ · ขนาด · ราคา · รหัส · บาร์โค้ด</div>
+  <div class="dim" style="margin-bottom:8px">แตะกรอบรูปเพื่อเลือกรูป · ช่องเล็ก: ชั้น · ลำดับ · ขนาด · ราคา · รหัส · บาร์โค้ด</div>
   ${keys.map(lv=>{const g=groups[lv],tot=LY.totals[lv]||Math.max(0,...g.map(i=>LY.items[i].tot||0));
    const have=new Set(g.map(i=>LY.items[i].pos)),miss=tot?Array.from({length:tot},(_,k)=>k+1).filter(k=>!have.has(k)):[];
    const st=!lv?'<span class="ngc">แก้ช่อง "ชั้น" ก่อนเพิ่ม</span>':tot?(miss.length?`<span class="ngc">${g.length}/${tot} · ขาดลำดับ ${miss.join(', ')}</span>`:`<span class="okc">${g.length}/${tot} ✅</span>`):g.length+' รายการ';
    return `<details class="lvg" open><summary>${lv?'ชั้น '+pad2(lv):'❓ ไม่ทราบชั้น'}<small>${st}</small></summary>
-    ${g.map(i=>{const it=LY.items[i];return `<div class="li2 ${it.off?'off':''}" data-i="${i}"><input type="checkbox" class="ck" ${it.off?'':'checked'}><div class="bd">
+    ${g.map(i=>{const it=LY.items[i];return `<div class="li2 ${it.off?'off':''}" data-i="${i}"><input type="checkbox" class="ck" ${it.off?'':'checked'}><button type="button" class="ly-th${it.img?' has':''}${it.imgState==='loading'?' loading':''}" title="เลือกรูปสินค้า" aria-label="เลือกรูปสินค้า">${lyThumbHTML(it)}</button><div class="bd">
      ${it.crop?`<img class="cr" src="${it.crop}">`:''}
      <input data-f="name" value="${esc(it.name)}" placeholder="ชื่อสินค้า">
      <div class="g6"><input data-f="lv" value="${it.lv||''}" inputmode="numeric" placeholder="ชั้น"><input data-f="pos" value="${it.pos||''}" inputmode="numeric" placeholder="ลำดับ">
      <input data-f="size" value="${esc(it.size)}" placeholder="ขนาด"><input data-f="price" value="${esc(it.price)}" inputmode="decimal" placeholder="ราคา">
      <input data-f="code" value="${esc(it.code)}" inputmode="numeric" placeholder="รหัส"><input data-f="barcode" value="${esc(it.barcode)}" inputmode="numeric" placeholder="บาร์โค้ด"></div></div></div>`}).join('')}</details>`}).join('')}
   <div class="acts"><button class="btn-p" style="flex:1" id="lyGo">➕ เพิ่มลงผัง</button><button id="lyMore">📄 เพิ่มแผ่นอีก</button><button id="lyX">ยกเลิก</button></div>`;
- root.querySelectorAll('.li2 .ck').forEach(c=>c.onchange=()=>c.closest('.li2').classList.toggle('off',!c.checked));
- root.querySelector('#lyMore').onclick=()=>{lySync(root);$('fl').click()};
- root.querySelector('#lyX').onclick=()=>{LY=null;closeAll()};
+ root.querySelectorAll('.li2 .ck').forEach(c=>c.onchange=()=>{const row=c.closest('.li2'),it=LY.items[+row.dataset.i];it.off=!c.checked;row.classList.toggle('off',!c.checked);updateLyImgBar(root)});
+ root.querySelectorAll('.li2 .ly-th').forEach(btn=>btn.onclick=()=>{
+  lySync(root);const i=+btn.closest('.li2').dataset.i,it=LY.items[i];
+  openImgPicker({query:buildImgQuery(it),currentImg:it.img,candidates:it.cands,
+   onPick:(dataUrl,cands,q)=>{it.img=dataUrl;it.imgState='web';it.imgCleared=false;if(cands)it.cands=cands;if(q)it.query=q;paintLyThumb(root,i);updateLyImgBar(root)},
+   onClear:()=>{it.img='';it.imgState='';it.imgCleared=true;paintLyThumb(root,i);updateLyImgBar(root)}});
+ });
+ const cfgBtn=root.querySelector('#lyImgCfg');
+ if(cfgBtn)cfgBtn.onclick=()=>{lyStopImgJob();lySync(root);openImgCfg(()=>lyReview(md))};
+ const fBtn=root.querySelector('#lyFetchImg');
+ if(fBtn)fBtn.onclick=()=>lyFetchAllImgs(md);
+ updateLyImgBar(root);
+ root.querySelector('#lyMore').onclick=()=>{lyStopImgJob();LY._autoRan=false;lySync(root);$('fl').click()};
+ root.querySelector('#lyX').onclick=()=>{lyStopImgJob();LY=null;closeAll()};
  root.querySelector('#lyGo').onclick=()=>lyApply(root);
+ if(wUrl&&isImgAuto()&&!LY._autoRan&&LY.items.some(x=>!x.off&&!x.img&&(x.name||x.query))){
+  LY._autoRan=true;lyFetchAllImgs(md);
+ }
 }
 function lySync(root){
  root.querySelectorAll('.li2').forEach(r=>{const it=LY.items[+r.dataset.i];it.off=!r.querySelector('.ck').checked;
@@ -1068,6 +1188,7 @@ function lySync(root){
    else it[f]=v})});
 }
 function lyApply(root){
+ lyStopImgJob();
  lySync(root);
  const s=SH(root.querySelector('#lyS').value),rep=root.querySelector('#lyM').value==='rep',useCode=root.querySelector('#lyBC').checked;
  const pick=LY.items.filter(x=>!x.off&&(x.name||x.code));
@@ -1081,7 +1202,7 @@ function lyApply(root){
  lvs.forEach(lv=>{const L=s.levels[lv-1];if(!L)return;if(rep)L.items=[];
   pick.filter(x=>x.lv===lv).sort((a,b)=>(a.pos||99)-(b.pos||99)).forEach(x=>L.items.push({id:uid(),
    name:x.name||('รหัส '+x.code),size:x.size,price:x.price,code:x.code,barcode:x.barcode||(useCode?x.code:''),
-   img:oldImg[x.code]||'',face:x.face||'',pos:x.pos||''}))});
+   img:x.img||(x.imgCleared?'':(oldImg[x.code]||'')),face:x.face||'',pos:x.pos||''}))});
  save();LY=null;closeAll();renderMap();openShelf(s.id);
  toast(`✅ เพิ่ม ${pick.length} รายการ ลง ${lvs.length} ชั้น ของ "${s.name}"`,3200);
 }
@@ -1105,6 +1226,222 @@ function openAI(){
    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ตอบคำเดียวว่า OK'}]}]})});
    const j=await r.json();q('ar').innerHTML=r.ok?'<span class="okc">ใช้งานได้</span>':'<span style="color:var(--bad)">'+esc((j.error&&j.error.message)||r.status)+'</span>'}
   catch(e){q('ar').innerHTML='<span style="color:var(--bad)">เชื่อมต่อไม่ได้</span>'}};
+}
+
+/* ---------- ดึงรูปสินค้าจากเน็ต (Cloudflare Worker) ---------- */
+function normWorkerUrl(u){
+ u=String(u||'').trim();if(!u)return'';
+ if(!/^https?:\/\//i.test(u))u='https://'+u;
+ return u.replace(/\/+$/,'').replace(/\/health$/i,'');
+}
+function getImgWorker(){try{return normWorkerUrl(localStorage.getItem('sp_img_worker')||'')}catch(e){return''}}
+function getImgProvider(){try{return localStorage.getItem('sp_img_provider')||'auto'}catch(e){return'auto'}}
+function isImgAuto(){try{return localStorage.getItem('sp_img_auto')!=='0'}catch(e){return true}}
+function workerImgProxy(w,u){return `${w}/img?url=${encodeURIComponent(u)}`}
+function buildImgQuery(it){
+ if(!it)return'';
+ if(it.query&&String(it.query).trim())return String(it.query).trim();
+ let nm=String(it.name||'').trim().replace(/^(?:H|VT|@)\s*/i,'').trim();
+ const sz=String(it.size||'').trim();
+ if(sz&&nm&&!nm.toLowerCase().includes(sz.toLowerCase()))nm+=' '+sz;
+ return nm;
+}
+function combineSignal(signal,ms){
+ const ac=new AbortController();
+ const tm=setTimeout(()=>ac.abort(),ms);
+ const onAbort=()=>ac.abort();
+ if(signal){
+  if(signal.aborted){clearTimeout(tm);ac.abort()}
+  else signal.addEventListener('abort',onAbort,{once:true});
+ }
+ return{signal:ac.signal,cleanup:()=>{clearTimeout(tm);if(signal)signal.removeEventListener('abort',onAbort)}};
+}
+async function searchWebImages(query,n=6,signal){
+ const w=getImgWorker();if(!w)throw new Error('ยังไม่ได้ตั้งค่า Cloudflare Worker');
+ const q=String(query||'').trim();if(!q)throw new Error('ไม่มีคำค้น');
+ const p=getImgProvider();
+ const u=`${w}/search?q=${encodeURIComponent(q)}&n=${n}&provider=${encodeURIComponent(p)}`;
+ const cs=combineSignal(signal,12000);
+ let r,j;
+ try{
+  r=await fetch(u,{signal:cs.signal});
+  j=await r.json().catch(()=>null);
+ }catch(e){
+  if(signal&&signal.aborted)throw e;
+  throw new Error('เชื่อมต่อ Worker ไม่ได้');
+ }finally{cs.cleanup()}
+ if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||('HTTP '+r.status));
+ return{provider:j.provider||p,images:Array.isArray(j.images)?j.images:[]};
+}
+async function fetchProxyCompressed(cand,signal){
+ const w=getImgWorker();if(!w)throw new Error('ยังไม่ได้ตั้งค่า Cloudflare Worker');
+ const urls=[cand.url];
+ if(cand.thumb&&cand.thumb!==cand.url)urls.push(cand.thumb);
+ let lastErr=null;
+ for(const src of urls){
+  if(!src)continue;
+  const cs=combineSignal(signal,6500);
+  try{
+   const r=await fetch(workerImgProxy(w,src),{signal:cs.signal});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const blob=await r.blob();
+   const out=await blobToCompressed(blob,320,.78);
+   return out.url;
+  }catch(e){
+   lastErr=e;
+   if(signal&&signal.aborted)throw e;
+  }finally{cs.cleanup()}
+ }
+ throw lastErr||new Error('โหลดรูปไม่สำเร็จ');
+}
+async function pickFirstWorkingImg(cands,signal){
+ const list=(cands||[]).slice(0,4);
+ for(let i=0;i<list.length;i++){
+  if(signal&&signal.aborted)return null;
+  try{
+   const dataUrl=await fetchProxyCompressed(list[i],signal);
+   return{dataUrl,idx:i};
+  }catch(e){
+   if(signal&&signal.aborted)return null;
+  }
+ }
+ return null;
+}
+function openImgCfg(onDone){
+ const stacked=typeof onDone==='function';
+ const curU=getImgWorker(),curP=getImgProvider(),curAuto=isImgAuto();
+ let md;
+ const closeCfg=()=>{if(stacked){md.remove();onDone()}else openMenu()};
+ const html=`<h3>${ico('image',19)} ดึงรูปสินค้าอัตโนมัติ</h3>
+  <div class="dim" style="line-height:1.75;margin-bottom:10px">เชื่อมต่อผ่าน <b>Cloudflare Worker</b> ของคุณ เพื่อค้นรูปจากเน็ตและย่อเก็บไว้ในเครื่อง (ดูออฟไลน์ได้หลังบันทึก)<br>API Key เก็บไว้ใน Cloudflare Secrets ไม่ได้อยู่ในโค้ดแอป</div>
+  <div class="f"><label>ลิงก์ Cloudflare Worker</label><input id="iw_u" type="url" inputmode="url" value="${esc(curU)}" placeholder="https://shelf-img.apipoom217.workers.dev"></div>
+  <div class="f"><label>ตัวค้นรูป</label><select id="iw_p">
+   <option value="auto" ${curP==='auto'?'selected':''}>อัตโนมัติ (ตาม Secret ที่ตั้งไว้ใน Worker)</option>
+   <option value="serper" ${curP==='serper'?'selected':''}>Serper (Google Images ไทย)</option>
+   <option value="serpapi" ${curP==='serpapi'?'selected':''}>SerpApi (Google Images)</option>
+   <option value="tavily" ${curP==='tavily'?'selected':''}>Tavily</option>
+  </select></div>
+  <label class="dim" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px"><input type="checkbox" id="iw_auto" ${curAuto?'checked':''} style="width:18px;height:18px">ดึงรูปอัตโนมัติหลังสแกน Layout (ข้ามสินค้าที่มีรูปเดิมอยู่แล้ว)</label>
+  <div id="iw_r" class="dim" style="min-height:18px;margin-bottom:8px"></div>
+  <div class="acts"><button class="btn-p" style="flex:1" id="iw_sv">บันทึก</button><button id="iw_ts">${ico('spark',15)} ทดสอบเชื่อมต่อ</button><button class="btn-d" id="iw_del">ล้างค่า</button><button id="iw_bk">กลับ</button></div>`;
+ md=modal(html,stacked
+  ?{backLabel:'ย้อนกลับ',onBack:()=>md.remove()}
+  :{morph:true,backLabel:'ตั้งค่า',onBack:()=>openMenu()});
+ const q=x=>md.querySelector('#'+x);
+ const put=()=>{
+  const u=normWorkerUrl(q('iw_u').value);
+  q('iw_u').value=u;
+  if(u)localStorage.setItem('sp_img_worker',u);else localStorage.removeItem('sp_img_worker');
+  localStorage.setItem('sp_img_provider',q('iw_p').value||'auto');
+  localStorage.setItem('sp_img_auto',q('iw_auto').checked?'1':'0');
+  return u;
+ };
+ q('iw_bk').onclick=()=>{if(stacked)md.remove();else openMenu()};
+ q('iw_sv').onclick=()=>{const u=put();toast(u?'บันทึก Worker แล้ว':'ปิดการดึงรูปอัตโนมัติ');closeCfg()};
+ q('iw_del').onclick=()=>{localStorage.removeItem('sp_img_worker');q('iw_u').value='';q('iw_r').textContent='ล้างค่าแล้ว';toast('ล้างลิงก์ Worker แล้ว')};
+ q('iw_ts').onclick=async()=>{
+  const u=normWorkerUrl(q('iw_u').value);q('iw_u').value=u;
+  if(!u){q('iw_r').innerHTML='<span style="color:var(--bad)">ใส่ลิงก์ Worker ก่อน</span>';return}
+  q('iw_r').textContent='กำลังทดสอบเชื่อมต่อ…';
+  const cs=combineSignal(null,10000);
+  try{
+   const r=await fetch(u+'/health',{signal:cs.signal});
+   const j=await r.json().catch(()=>null);
+   if(r.ok&&j&&j.ok){
+    const ps=Array.isArray(j.providers)?j.providers:[];
+    if(ps.length)q('iw_r').innerHTML=`<span class="okc">เชื่อมต่อสำเร็จ · พร้อมใช้: ${esc(ps.join(', '))}</span>`;
+    else q('iw_r').innerHTML=`<span class="ngc">เชื่อมต่อ Worker ได้ แต่ยังไม่มี API Key ใน Secrets</span>`;
+   }else q('iw_r').innerHTML=`<span style="color:var(--bad)">Worker ตอบกลับผิดพลาด (HTTP ${r.status})</span>`;
+  }catch(e){
+   q('iw_r').innerHTML='<span style="color:var(--bad)">เชื่อมต่อไม่ได้ (เช็กลิงก์ หรือต้องต่ออินเทอร์เน็ต)</span>';
+  }finally{cs.cleanup()}
+ };
+}
+function openImgPicker({query,currentImg,candidates,onPick,onClear}){
+ let curQ=String(query||'').trim();
+ let curCands=Array.isArray(candidates)?candidates.slice():null;
+ let curAc=null,picking=false;
+ let md;
+ const closePicker=()=>{if(curAc){curAc.abort();curAc=null}md.remove()};
+ const html=`<h3>${ico('image',19)} เลือกรูปสินค้า</h3>
+  <div class="inl" style="margin-bottom:8px"><input id="ip_q" value="${esc(curQ)}" placeholder="พิมพ์ชื่อสินค้าเพื่อค้นรูป"><button type="button" class="sm btn-p" id="ip_go">${ico('search',14)} ค้นหา</button></div>
+  <div id="ip_st" class="dim" style="min-height:18px;font-size:12px"></div>
+  <div id="ip_grid" class="ip-grid"></div>
+  <div class="acts"><button type="button" style="flex:1" id="ip_file">${ico('cam',15)} ถ่าย/เลือกรูปเอง</button>${currentImg?`<button type="button" class="btn-d" id="ip_clr">${ico('trash',14)} ลบรูป</button>`:''}<button type="button" id="ip_x">ปิด</button></div>`;
+ md=modal(html,{backLabel:'ย้อนกลับ',onBack:closePicker,onClose:()=>{if(curAc){curAc.abort();curAc=null}}});
+ const q=x=>md.querySelector('#'+x);
+ const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';md.appendChild(fi);
+ fi.onchange=async()=>{
+  const f2=fi.files[0];fi.value='';if(!f2)return;toast('กำลังย่อรูป…');
+  try{const url=(await compress(f2,320,.78)).url;if(onPick)onPick(url,curCands,curQ);closePicker()}catch(_){toast('อ่านรูปไม่สำเร็จ')}
+ };
+ q('ip_file').onclick=()=>fi.click();
+ if(currentImg&&q('ip_clr'))q('ip_clr').onclick=()=>{if(onClear)onClear();closePicker()};
+ q('ip_x').onclick=closePicker;
+ const renderGrid=()=>{
+  const w=getImgWorker(),grid=q('ip_grid');if(!grid)return;
+  if(!curCands||!curCands.length){grid.innerHTML='';return}
+  grid.innerHTML=curCands.map((c,idx)=>{
+   const primary=c.thumb||c.url,alt=c.url||'';
+   return `<button type="button" class="ip-card" data-idx="${idx}" title="${esc(c.title||c.source||'')}">
+    <img src="${esc(workerImgProxy(w,primary))}" data-alt="${esc(alt!==primary?workerImgProxy(w,alt):'')}" alt="">
+    ${c.source?`<span class="ip-src">${esc(c.source)}</span>`:''}
+   </button>`;
+  }).join('');
+  grid.querySelectorAll('img').forEach(im=>{
+   im.onerror=()=>{
+    const alt=im.dataset.alt;
+    if(alt&&!im.dataset.tried){im.dataset.tried='1';im.src=alt}
+    else{const card=im.closest('.ip-card');if(card)card.style.display='none'}
+   };
+  });
+  grid.querySelectorAll('.ip-card').forEach(btn=>btn.onclick=async()=>{
+   if(picking)return;
+   const c=curCands[+btn.dataset.idx];if(!c)return;
+   picking=true;btn.classList.add('busy');q('ip_st').textContent='กำลังโหลดและย่อรูป…';
+   try{
+    const dataUrl=await fetchProxyCompressed(c);
+    if(onPick)onPick(dataUrl,curCands,curQ);
+    closePicker();
+   }catch(e){
+    picking=false;btn.classList.remove('busy');
+    q('ip_st').innerHTML=`<span style="color:var(--bad)">โหลดรูปนี้ไม่ได้ ลองเลือกรูปอื่น</span>`;
+   }
+  });
+ };
+ const runSearch=async()=>{
+  const text=q('ip_q').value.trim();curQ=text;
+  if(!text){q('ip_st').textContent='พิมพ์ชื่อสินค้าก่อนค้นหา';return}
+  if(!getImgWorker()){
+   q('ip_st').innerHTML=`ยังไม่ได้ตั้งค่า Worker · <a href="#" id="ip_cfg">ตั้งค่าที่นี่</a>`;
+   const a=q('ip_cfg');if(a)a.onclick=e=>{e.preventDefault();openImgCfg(()=>{if(getImgWorker())runSearch()})};
+   return;
+  }
+  if(curAc)curAc.abort();
+  curAc=new AbortController();
+  q('ip_st').textContent='กำลังค้นหารูปจากเน็ต…';q('ip_grid').innerHTML='';
+  try{
+   const res=await searchWebImages(text,6,curAc.signal);
+   curCands=res.images||[];
+   if(!curCands.length){q('ip_st').textContent='ไม่พบรูป ลองเปลี่ยนคำค้นให้สั้นลง';return}
+   q('ip_st').textContent=`พบ ${curCands.length} รูป (${res.provider}) · แตะรูปที่ต้องการ`;
+   renderGrid();
+  }catch(e){
+   if(curAc&&curAc.signal.aborted)return;
+   q('ip_st').innerHTML=`<span style="color:var(--bad)">${esc(e.message||'ค้นรูปไม่สำเร็จ')}</span>`;
+  }
+ };
+ q('ip_go').onclick=runSearch;
+ q('ip_q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();runSearch()}};
+ if(curCands&&curCands.length&&getImgWorker()){
+  q('ip_st').textContent=`พบ ${curCands.length} รูป · แตะเพื่อเปลี่ยนรูป หรือค้นคำใหม่`;
+  renderGrid();
+ }else if(curQ&&getImgWorker()){
+  runSearch();
+ }else if(!getImgWorker()){
+  q('ip_st').innerHTML=`ยังไม่ได้ตั้งค่า Worker · <a href="#" id="ip_cfg">ตั้งค่าที่นี่</a>`;
+  const a=q('ip_cfg');if(a)a.onclick=e=>{e.preventDefault();openImgCfg(()=>{if(getImgWorker()&&q('ip_q').value.trim())runSearch()})};
+ }
 }
 
 /* ---------- เมนูตั้งค่า (เพิ่มรายการใหม่) ---------- */
@@ -1950,7 +2287,8 @@ function openProd(pid,li,forcedSid,fromProd){
  if(!sid)return toast('ยังไม่มีเชลล์บนผัง');
  const defCat=p.cat||(()=>{const c={};SH(sid).levels.forEach(l=>l.items.forEach(x=>{if(x.cat)c[x.cat]=(c[x.cat]||0)+1}));return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'other'})();
  const md=modal(`<h3>${f?ico('edit',19)+' แก้ไขสินค้า':ico('plus',19)+' เพิ่มสินค้า'}</h3>
-  <div class="phb" id="e_ph"></div><button type="button" class="link" id="e_phx">${ico('trash',13)} ลบรูป</button>
+  <div class="phb" id="e_ph"></div>
+  <div class="ph-acts"><button type="button" class="sm" id="e_phweb">${ico('search',14)} ค้นหารูปจากเน็ต</button><button type="button" class="link" id="e_phx">${ico('trash',13)} ลบรูป</button></div>
   <div class="f"><label>ชื่อสินค้า *</label><input id="e_n" value="${esc(p.name)}" placeholder="เช่น โออิชิ กรีนที น้ำผึ้งมะนาว"></div>
   <div class="f"><label>คำค้น / ชื่อเล่น (ช่วยให้หาง่าย คั่นด้วยเว้นวรรค)</label><input id="e_al" value="${esc(p.alias||'')}" placeholder="เช่น ชาเขียว oishi น้ำผึ้ง"></div>
   <div class="row"><div class="f"><label>ขนาด</label><input id="e_s" value="${esc(p.size)}" placeholder="เช่น 500 ml"></div>
@@ -1974,6 +2312,12 @@ function openProd(pid,li,forcedSid,fromProd){
  fi.onchange=async()=>{const f2=fi.files[0];fi.value='';if(!f2)return;toast('กำลังย่อรูป…');
   try{img=(await compress(f2,320,.78)).url;paint()}catch(_){toast('อ่านรูปไม่สำเร็จ')}};
  q('e_ph').onclick=()=>fi.click();q('e_phx').onclick=()=>{img='';paint()};
+ q('e_phweb').onclick=()=>{
+  const name=q('e_n').value.trim(),size=q('e_s').value.trim();
+  if(!getImgWorker()){toast('ใส่ลิงก์ Cloudflare Worker ก่อนค้นหารูป');return openImgCfg(()=>{if(getImgWorker())q('e_phweb').click()})}
+  openImgPicker({query:buildImgQuery({name,size}),currentImg:img,candidates:null,
+   onPick:d=>{img=d;paint();toast('เลือกรูปแล้ว')},onClear:()=>{img='';paint()}});
+ };
  q('e_bs').onclick=()=>openScanner(c=>{q('e_b').value=c;toast(c)},false);
  q('e_sv').onclick=()=>{
   const name=q('e_n').value.trim();if(!name){q('e_n').focus();return toast('ใส่ชื่อสินค้าก่อน')}
@@ -1991,6 +2335,7 @@ function openProd(pid,li,forcedSid,fromProd){
 /* ---------- ตั้งค่า (เพิ่มตัวสลับโทนสี + ร้านตัวอย่าง / ดึงข้อมูลเดิม) ---------- */
 function openMenu(){
  let ai=false;try{ai=!!localStorage.getItem('sp_gkey')}catch(e){}
+ const imgW=getImgWorker();
  const th=getTheme();
  const md=modal(`<h3>${ico('settings',19)} ตั้งค่า</h3>
   <div class="eng">Shelf Planner v2 · ปรับปรุงดีไซน์ Phase 1 (ข้อมูลเดิมแยกปลอดภัย)</div>
@@ -2007,6 +2352,7 @@ function openMenu(){
   ${mi('download','ดึงข้อมูลจากแอปเดิม','คัดลอกผังและสินค้าจากแอปเดิมในเครื่องนี้มาลอง','importOld()')}
   ${mi('file','สแกน Layout','เลือกได้หลายแผ่น ระบบเลือกเชลล์ให้จากรหัสบนกระดาษ',"closeAll();$('fl').click()")}
   ${mi('spark','AI อ่าน Layout',ai?'เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
+  ${mi('image','ดึงรูปสินค้าอัตโนมัติ',imgW?'เชื่อมต่อ Worker แล้ว':'ยังไม่ตั้งค่า · ใส่ลิงก์ Cloudflare Worker','openImgCfg()')}
   ${mi('image','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
   ${mi('download','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
   ${mi('upload','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}

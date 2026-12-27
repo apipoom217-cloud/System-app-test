@@ -366,7 +366,8 @@ const IC={
  store:'<path d="M3 9l1.5-5h15L21 9"/><path d="M5 9v11h14V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/>',
  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
  key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
- repeat:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
+ repeat:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>'
 };
 const ico=(n,s=18)=>`<svg class="ui-ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.box}</svg>`;
 const CAT_IC={
@@ -835,16 +836,366 @@ function openMenu(){
   ${mi('🧹','ล้างข้อมูลทั้งหมด','','resetAll()')}`);
  md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
 }
-function exportData(){
- const b=new Blob([JSON.stringify(S)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(b);
- a.download='shelf-planner-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('สำรองข้อมูลแล้ว')}
-$('fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
- r.onload=()=>{try{const d=JSON.parse(String(r.result).replace(/^\uFEFF/,''));if(!d||!Array.isArray(d.shelves))throw 0;
-  S=d;save();clearSearch();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(typeof ORD_ZERO!=='undefined')ORD_ZERO=[];if(CUR)closeShelf();renderMap();toast('นำเข้าสำเร็จ · '+S.shelves.length+' เชลล์')}
-  catch(_){toast('ไฟล์ไม่ใช่ข้อมูลสำรองของแอปนี้')}};r.readAsText(f)};
-function resetAll(){if(!confirm('ล้างผังร้าน เชลล์ และสินค้าทั้งหมดในเครื่องนี้?'))return;
- S={name:'ร้านของฉัน',plan:null,shelves:[]};save();closeAll();clearSearch();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(typeof ORD_ZERO!=='undefined')ORD_ZERO=[];if(CUR)closeShelf();if(EDIT)toggleEdit();renderMap()}
+/* ---------- สำรอง · นำเข้า · ส่งต่อข้อมูล & จุดกู้คืนฉุกเฉิน ---------- */
+const TH_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function stateStats(st){
+ let items=0,images=0;
+ const shelves=Array.isArray(st&&st.shelves)?st.shelves:[];
+ shelves.forEach(s=>(s.levels||[]).forEach(l=>(l.items||[]).forEach(p=>{items++;if(p&&p.img)images++})));
+ return{shelves:shelves.length,items,images,
+  expiry:Array.isArray(st&&st.expiry)?st.expiry.length:0,
+  restock:Array.isArray(st&&st.restock)?st.restock.length:0,
+  order:Array.isArray(st&&st.order)?st.order.length:0,
+  hasPlan:!!(st&&st.plan&&st.plan.img)};
+}
+function fmtBytes(n){
+ n=Math.max(0,+n||0);
+ if(n<1024)return n+' B';
+ if(n<1024*1024)return Math.round(n/1024)+' KB';
+ return (n/(1024*1024)).toFixed(n<10*1024*1024?2:1)+' MB';
+}
+function fmtDateTime(ts){
+ if(!ts)return'';
+ const d=new Date(ts);if(isNaN(d.getTime()))return'';
+ return `${d.getDate()} ${TH_MON[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function backupSubText(){
+ let t=0;try{t=+localStorage.getItem('sp2_last_backup')||0}catch(e){}
+ return t?`สำรองล่าสุด ${fmtDateTime(t)} · ${S.shelves.length} เชลล์ · ${allItems().length} สินค้า`:'ยังไม่เคยส่งออกไฟล์ · แตะเพื่อสำรองหรือส่งต่อ';
+}
+function dbSetSilent(k,v){
+ return new Promise(res=>{
+  try{
+   if(!DB.db)return res(false);
+   const tx=DB.db.transaction('kv','readwrite');
+   tx.objectStore('kv').put(v,k);
+   tx.oncomplete=()=>res(true);
+   tx.onerror=()=>res(false);
+   tx.onabort=()=>res(false);
+  }catch(e){res(false)}
+ });
+}
+async function getSnapshots(){
+ if(!DB.db)return[];
+ try{const a=await DB.get('snapshots');return Array.isArray(a)?a:[]}catch(e){return[]}
+}
+function createSnapshot(reason){
+ if(!DB.db||!S||!Array.isArray(S.shelves)||!S.shelves.length)return Promise.resolve(false);
+ let snapState;
+ try{snapState=JSON.parse(JSON.stringify(S))}catch(e){return Promise.resolve(false)}
+ const st=stateStats(snapState);
+ const entry={id:uid(),at:Date.now(),reason:reason||'สำรองอัตโนมัติ',meta:{storeName:snapState.name||'ผังร้าน',...st},state:snapState};
+ return (async()=>{
+  try{
+   const cur=await getSnapshots();
+   let list=[entry,...cur].slice(0,5);
+   if(await dbSetSilent('snapshots',list))return true;
+   list=[entry,...cur].slice(0,2);
+   return await dbSetSilent('snapshots',list);
+  }catch(e){return false}
+ })();
+}
+async function deleteSnapshot(id){
+ const cur=await getSnapshots();
+ await dbSetSilent('snapshots',cur.filter(x=>x.id!==id));
+ toast('ลบจุดกู้คืนแล้ว');
+}
+async function restoreSnapshot(id){
+ const cur=await getSnapshots();
+ const snap=cur.find(x=>x.id===id);
+ if(!snap||!snap.state)return toast('ไม่พบจุดกู้คืนนี้');
+ const label=`"${snap.reason}" (${fmtDateTime(snap.at)})`;
+ if(!confirm(`กู้คืนข้อมูลจากจุดสำรอง ${label} ?\n(ระบบจะเก็บข้อมูลปัจจุบันไว้เป็นจุดสำรองให้อีก 1 จุด)`))return;
+ if(S&&Array.isArray(S.shelves)&&S.shelves.length)await createSnapshot('ก่อนกู้คืนจุดสำรอง');
+ const next=JSON.parse(JSON.stringify(snap.state));
+ applyState(next,'✅ กู้คืนข้อมูลสำเร็จ');
+ await dbSetSilent('state',S);
+}
+function buildBackupBundle(opts){
+ opts=Object.assign({includeImages:true,includeSettings:true,includeKeys:false},opts||{});
+ if(typeof ensure==='function')ensure();
+ const stateCopy=JSON.parse(JSON.stringify(S));
+ if(!opts.includeImages){
+  stateCopy.plan=null;
+  (stateCopy.shelves||[]).forEach(s=>(s.levels||[]).forEach(l=>(l.items||[]).forEach(p=>{if(p)p.img=''})));
+ }
+ let settings=null;
+ if(opts.includeSettings){
+  settings={};
+  ['sp2_theme','sp_gmodel','sp_img_worker','sp_img_provider','sp_img_auto'].forEach(k=>{
+   try{const v=localStorage.getItem(k);if(v!=null&&v!=='')settings[k]=v}catch(e){}
+  });
+  try{
+   const rc=JSON.parse(localStorage.getItem('sp2_recent'));
+   if(Array.isArray(rc)&&rc.length)settings.sp2_recent=rc;
+  }catch(e){}
+  if(opts.includeKeys===true){
+   try{const gk=localStorage.getItem('sp_gkey');if(gk)settings.sp_gkey=gk}catch(e){}
+  }
+ }
+ const st=stateStats(stateCopy);
+ return{
+  app:'shelf_planner_v2',
+  version:2,
+  exportedAt:new Date().toISOString(),
+  meta:{
+   storeName:S.name||'ผังร้าน',
+   ...st,
+   includeImages:!!opts.includeImages,
+   includeSettings:!!opts.includeSettings,
+   includeKeys:!!(opts.includeKeys&&settings&&settings.sp_gkey)
+  },
+  state:stateCopy,
+  settings
+ };
+}
+function backupFileName(){
+ const d=new Date();
+ const p2=n=>String(n).padStart(2,'0');
+ const stamp=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+ const safe=String(S.name||'store').trim().replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'store';
+ return `shelf-planner-${safe}-${stamp}.json`;
+}
+function exportData(opts){
+ const bundle=buildBackupBundle(opts);
+ const json=JSON.stringify(bundle);
+ const b=new Blob([json],{type:'application/json'});
+ const u=URL.createObjectURL(b);
+ const a=document.createElement('a');a.href=u;a.download=backupFileName();
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),10000);
+ try{localStorage.setItem('sp2_last_backup',String(Date.now()))}catch(e){}
+ toast(`สำรองไฟล์แล้ว (${fmtBytes(b.size)})`,2800);
+ return b.size;
+}
+async function shareBackup(opts){
+ const bundle=buildBackupBundle(opts);
+ const json=JSON.stringify(bundle);
+ const name=backupFileName();
+ try{
+  const file=new File([json],name,{type:'application/json'});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'สำรองข้อมูล '+(S.name||'Shelf Planner'),text:'ไฟล์สำรองข้อมูลผังร้าน Shelf Planner'});
+   try{localStorage.setItem('sp2_last_backup',String(Date.now()))}catch(e){}
+   toast('ส่งต่อไฟล์สำรองแล้ว',2600);
+   return true;
+  }
+ }catch(e){
+  if(e&&e.name==='AbortError')return false;
+ }
+ exportData(opts);
+ return true;
+}
+function parseBackupPayload(text){
+ const d=JSON.parse(String(text||'').replace(/^\uFEFF/,''));
+ if(!d||typeof d!=='object')throw new Error('bad');
+ let version=1,exportedAt='',state=null,settings=null;
+ if(d.app==='shelf_planner_v2'&&d.state&&Array.isArray(d.state.shelves)){
+  version=d.version||2;exportedAt=d.exportedAt||'';state=d.state;
+  settings=(d.settings&&typeof d.settings==='object')?d.settings:null;
+ }else if(Array.isArray(d.shelves)){
+  state=d;
+ }else throw new Error('bad');
+ const hasSettings=!!(settings&&Object.keys(settings).some(k=>k!=='sp_gkey'));
+ const hasApiKey=!!(settings&&settings.sp_gkey);
+ return{version,exportedAt,state,settings,meta:stateStats(state),hasSettings,hasApiKey};
+}
+function applyImportedSettings(settings,includeKey){
+ if(!settings||typeof settings!=='object')return;
+ try{
+  if(settings.sp2_theme&&typeof setTheme==='function')setTheme(settings.sp2_theme);
+  ['sp_gmodel','sp_img_worker','sp_img_provider','sp_img_auto'].forEach(k=>{
+   if(settings[k]!=null&&settings[k]!=='')localStorage.setItem(k,String(settings[k]));
+  });
+  if(Array.isArray(settings.sp2_recent))localStorage.setItem('sp2_recent',JSON.stringify(settings.sp2_recent.slice(0,8)));
+  if(includeKey===true&&settings.sp_gkey)localStorage.setItem('sp_gkey',String(settings.sp_gkey));
+ }catch(e){}
+}
+function mergeBackupState(incoming){
+ if(typeof ensure==='function')ensure();
+ ['expiry','restock','order'].forEach(k=>{if(!Array.isArray(incoming[k]))incoming[k]=[]});
+ if(!S.plan&&incoming.plan)S.plan=JSON.parse(JSON.stringify(incoming.plan));
+ if((!S.name||S.name==='ร้านของฉัน')&&incoming.name)S.name=incoming.name;
+ const usedIds=new Set();
+ S.shelves.forEach(s=>{usedIds.add(s.id);(s.levels||[]).forEach(l=>{usedIds.add(l.id);(l.items||[]).forEach(p=>usedIds.add(p.id))})});
+ const freshId=id=>id&&!usedIds.has(id)?(usedIds.add(id),id):(id=uid(),usedIds.add(id),id);
+ let addedShelves=0,addedItems=0,updatedImgs=0;
+ (incoming.shelves||[]).forEach(is=>{
+  const inm=norm(is.name);
+  let es=S.shelves.find(x=>x.id===is.id||(inm&&norm(x.name)===inm));
+  if(!es){
+   const cl=JSON.parse(JSON.stringify(is));
+   cl.id=freshId(cl.id);
+   (cl.levels||[]).forEach(l=>{l.id=freshId(l.id);(l.items||[]).forEach(p=>{p.id=freshId(p.id);addedItems++})});
+   S.shelves.push(cl);addedShelves++;return;
+  }
+  (is.levels||[]).forEach((il,li)=>{
+   while(es.levels.length<=li)es.levels.push({id:freshId(''),name:'',items:[]});
+   const el=es.levels[li];
+   if(!el.name&&il.name)el.name=il.name;
+   (il.items||[]).forEach(ip=>{
+    const ic=String(ip.code||'').trim(),ik=norm(ip.name)+'|'+norm(ip.size);
+    const ep=el.items.find(x=>(ic&&String(x.code||'').trim()===ic)||((norm(x.name)||norm(x.size))&&(norm(x.name)+'|'+norm(x.size))===ik));
+    if(ep){
+     if(!ep.img&&ip.img){ep.img=ip.img;updatedImgs++}
+     ['barcode','code','size','alias','face'].forEach(f=>{if(!ep[f]&&ip[f])ep[f]=ip[f]});
+     if((ep.price===''||ep.price==null)&&ip.price!==''&&ip.price!=null)ep.price=ip.price;
+    }else{
+     const cp=JSON.parse(JSON.stringify(ip));cp.id=freshId(cp.id);
+     el.items.push(cp);addedItems++;
+    }
+   });
+  });
+ });
+ ['expiry','restock','order'].forEach(k=>{
+  const ids=new Set(S[k].map(x=>x.id));
+  (incoming[k]||[]).forEach(x=>{if(x&&x.id&&!ids.has(x.id)){S[k].push(JSON.parse(JSON.stringify(x)));ids.add(x.id)}});
+ });
+ return{addedShelves,addedItems,updatedImgs};
+}
+function openImportPreview(parsed,fileName,fileSize){
+ const m=parsed.meta,sn=parsed.state.name||'ผังร้าน';
+ const tags=[];
+ if(m.hasPlan)tags.push('มีแปลนร้าน');
+ if(m.expiry)tags.push(`หมดอายุ ${m.expiry}`);
+ if(m.restock)tags.push(`เติมของ ${m.restock}`);
+ if(m.order)tags.push(`สั่งของ ${m.order}`);
+ if(parsed.hasSettings)tags.push('มีการตั้งค่าแอป');
+ if(parsed.hasApiKey)tags.push('มีคีย์ AI');
+ const expTxt=parsed.exportedAt?fmtDateTime(parsed.exportedAt):'';
+ const md=modal(`<h3>${ico('upload',19)} ตรวจสอบไฟล์ก่อนนำเข้า</h3>
+  <div class="bk-card">
+   <div style="font-weight:700;font-size:13.5px;margin-bottom:2px;word-break:break-word">${esc(fileName||'ไฟล์สำรอง.json')}</div>
+   <div class="dim" style="font-size:11.5px;margin-bottom:10px">ร้าน: <b>${esc(sn)}</b> · รูปแบบ v${parsed.version}${expTxt?' · สำรองเมื่อ '+expTxt:''}${fileSize?' · '+fmtBytes(fileSize):''}</div>
+   <div class="bk-stats">
+    <div class="bk-st"><b>${m.shelves}</b><small>เชลล์</small></div>
+    <div class="bk-st"><b>${m.items}</b><small>สินค้า</small></div>
+    <div class="bk-st"><b>${m.images}</b><small>รูปภาพ</small></div>
+   </div>
+   ${tags.length?`<div class="bk-tags">${tags.map(t=>`<span class="bk-tag">${esc(t)}</span>`).join('')}</div>`:''}
+  </div>
+  <div class="f"><label>วิธีนำเข้า</label>
+   <label class="bk-mode on" data-m="replace"><input type="radio" name="imp_m" value="replace" checked><div><b>แทนที่ข้อมูลทั้งหมด</b><small>เหมาะสำหรับกู้คืนฉุกเฉิน หรือย้ายเครื่องใหม่ (ระบบจะเก็บจุดกู้คืนของเดิมให้อัตโนมัติ)</small></div></label>
+   <label class="bk-mode" data-m="merge"><input type="radio" name="imp_m" value="merge"><div><b>ผสานเพิ่มเข้ากับของเดิม</b><small>รวมเชลล์ สินค้า และรูปภาพจากไฟล์นี้เข้ากับข้อมูลที่มีอยู่ (เหมาะสำหรับรวมงาน 2 เครื่อง)</small></div></label>
+  </div>
+  ${parsed.hasSettings?`<label class="bk-chk"><input type="checkbox" id="imp_set" checked><span>นำเข้าการตั้งค่าแอปด้วย (โทนสี · ลิงก์ Worker)</span></label>`:''}
+  ${parsed.hasApiKey?`<label class="bk-chk"><input type="checkbox" id="imp_key"><span>นำเข้าคีย์ Gemini AI จากไฟล์นี้ด้วย</span></label>`:''}
+  <div class="acts"><button class="btn-p" style="flex:1" id="imp_go">${ico('check',15)} ยืนยันนำเข้า</button><button id="imp_x">ยกเลิก</button></div>`,
+  {morph:true,backLabel:'สำรองข้อมูล',onBack:()=>openBackup()});
+ const q=x=>md.querySelector('#'+x);
+ md.querySelectorAll('.bk-mode').forEach(lb=>lb.onclick=()=>{
+  md.querySelectorAll('.bk-mode').forEach(x=>x.classList.toggle('on',x===lb));
+  const r=lb.querySelector('input');if(r)r.checked=true;
+ });
+ q('imp_x').onclick=()=>openBackup();
+ q('imp_go').onclick=async()=>{
+  const mode=(md.querySelector('input[name="imp_m"]:checked')||{}).value||'replace';
+  const useSet=!!(q('imp_set')&&q('imp_set').checked);
+  const useKey=!!(q('imp_key')&&q('imp_key').checked);
+  q('imp_go').disabled=true;q('imp_go').textContent='กำลังนำเข้า…';
+  await createSnapshot('ก่อนนำเข้าไฟล์');
+  if(mode==='replace'){
+   const next=JSON.parse(JSON.stringify(parsed.state));
+   if(useSet||useKey)applyImportedSettings(parsed.settings,useKey);
+   applyState(next,`✅ นำเข้าสำเร็จ · ${stateStats(next).shelves} เชลล์ · ${stateStats(next).items} สินค้า`);
+  }else{
+   const sum=mergeBackupState(parsed.state);
+   if(useSet||useKey)applyImportedSettings(parsed.settings,useKey);
+   applyState(S,`✅ ผสานสำเร็จ · +${sum.addedShelves} เชลล์ · +${sum.addedItems} สินค้า · เติมรูป ${sum.updatedImgs} ชิ้น`);
+  }
+  await dbSetSilent('state',S);
+ };
+}
+function openBackup(){
+ const st=stateStats(S);
+ let lastT=0,hasKey=false;
+ try{lastT=+localStorage.getItem('sp2_last_backup')||0}catch(e){}
+ try{hasKey=!!localStorage.getItem('sp_gkey')}catch(e){}
+ const md=modal(`<h3>${ico('download',19)} สำรอง · นำเข้า · ส่งต่อข้อมูล</h3>
+  <div class="bk-card">
+   <div class="bk-hd">${ico('share',16)}<span>ส่งออกและส่งต่อข้อมูลทั้งหมด</span></div>
+   <div class="bk-stats">
+    <div class="bk-st"><b>${st.shelves}</b><small>เชลล์</small></div>
+    <div class="bk-st"><b>${st.items}</b><small>สินค้า</small></div>
+    <div class="bk-st"><b>${st.images}</b><small>รูปภาพ</small></div>
+   </div>
+   <div class="dim" style="font-size:11.5px;margin-bottom:8px"><span id="bk_last">${lastT?`สำรองล่าสุด: <b>${fmtDateTime(lastT)}</b>`:'ยังไม่เคยส่งออกไฟล์สำรอง'}</span> · ขนาดไฟล์โดยประมาณ: <b id="bk_sz">…</b></div>
+   <label class="bk-chk"><input type="checkbox" id="bk_img" checked><span>รวมรูปสินค้าและแปลนร้าน</span></label>
+   <label class="bk-chk"><input type="checkbox" id="bk_set" checked><span>รวมการตั้งค่าแอป (โทนสี · ลิงก์ Worker)</span></label>
+   ${hasKey?`<label class="bk-chk"><input type="checkbox" id="bk_key"><span>รวมคีย์ Gemini AI ส่วนตัว (ติ๊กเฉพาะย้ายไปเครื่องตัวเอง)</span></label>`:''}
+   <div class="acts" style="margin-top:10px;flex-direction:column;gap:7px">
+    <button class="btn-p" style="width:100%" id="bk_share">${ico('share',15)} แชร์ / ส่งต่อ (AirDrop · LINE · Drive)</button>
+    <button style="width:100%" id="bk_dl">${ico('download',15)} ดาวน์โหลดไฟล์ (.json)</button>
+   </div>
+  </div>
+  <div class="bk-card">
+   <div class="bk-hd">${ico('upload',16)}<span>นำเข้าข้อมูลจากไฟล์สำรอง</span></div>
+   <div class="dim" style="font-size:12px;line-height:1.55;margin-bottom:10px">รองรับทั้งไฟล์สำรองแบบใหม่และไฟล์เก่า · มีหน้าตรวจดูก่อนนำเข้า และเลือกแทนที่หรือผสานได้</div>
+   <button style="width:100%" id="bk_imp">${ico('upload',15)} เลือกไฟล์สำรอง (.json)</button>
+  </div>
+  <div class="bk-card">
+   <div class="bk-hd">${ico('clock',16)}<span style="min-width:0">จุดกู้คืนฉุกเฉินในเครื่อง</span><button type="button" class="sm bk-hd-act" id="bk_snap_now" style="white-space:nowrap;flex:none">บันทึกตอนนี้</button></div>
+   <div class="dim" style="font-size:11.5px">ระบบบันทึกให้อัตโนมัติก่อนล้างข้อมูล นำเข้าไฟล์ หรือสแกนทับ (เก็บสูงสุด 5 จุดล่าสุด)</div>
+   <div id="bk_snaps"><div class="dim" style="font-size:12px;padding:8px 0">กำลังโหลดจุดกู้คืน…</div></div>
+  </div>`,
+  {morph:true,backLabel:'ตั้งค่า',onBack:()=>openMenu()});
+ const q=x=>md.querySelector('#'+x);
+ const getOpts=()=>({
+  includeImages:!!(q('bk_img')&&q('bk_img').checked),
+  includeSettings:!!(q('bk_set')&&q('bk_set').checked),
+  includeKeys:!!(q('bk_key')&&q('bk_key').checked)
+ });
+ const updMeta=()=>{
+  try{
+   const t=+localStorage.getItem('sp2_last_backup')||0;
+   if(q('bk_last'))q('bk_last').innerHTML=t?`สำรองล่าสุด: <b>${fmtDateTime(t)}</b>`:'ยังไม่เคยส่งออกไฟล์สำรอง';
+   const str=JSON.stringify(buildBackupBundle(getOpts()));
+   const bytes=new Blob([str]).size;
+   if(q('bk_sz'))q('bk_sz').textContent=fmtBytes(bytes);
+  }catch(e){if(q('bk_sz'))q('bk_sz').textContent='-'}
+ };
+ ['bk_img','bk_set','bk_key'].forEach(id=>{if(q(id))q(id).onchange=updMeta});
+ updMeta();
+ q('bk_dl').onclick=()=>{exportData(getOpts());updMeta()};
+ q('bk_share').onclick=async()=>{await shareBackup(getOpts());updMeta()};
+ q('bk_imp').onclick=()=>$('fi').click();
+ const renderSnaps=async()=>{
+  const box=q('bk_snaps');if(!box)return;
+  const list=await getSnapshots();
+  if(!list.length){box.innerHTML='<div class="dim" style="font-size:12px;padding:10px 0 2px">ยังไม่มีจุดกู้คืน · กด "บันทึกตอนนี้" เพื่อเก็บไว้</div>';return}
+  box.innerHTML=`<div class="bk-snaps">${list.map(sp=>`<div class="bk-snap" data-id="${esc(sp.id)}">
+   <div class="bk-snap-info"><div class="bk-snap-t">${esc(sp.reason||'จุดกู้คืน')}</div><div class="bk-snap-m">${fmtDateTime(sp.at)} · ${(sp.meta&&sp.meta.shelves)||0} เชลล์ · ${(sp.meta&&sp.meta.items)||0} สินค้า</div></div>
+   <div class="bk-snap-acts"><button type="button" class="sm btn-p" data-act="res">กู้คืน</button><button type="button" class="sm btn-d" data-act="del" aria-label="ลบ">${ico('trash',13)}</button></div>
+  </div>`).join('')}</div>`;
+  box.querySelectorAll('.bk-snap').forEach(row=>{
+   const id=row.dataset.id;
+   row.querySelector('[data-act="res"]').onclick=()=>restoreSnapshot(id);
+   row.querySelector('[data-act="del"]').onclick=async()=>{if(!confirm('ลบจุดกู้คืนนี้?'))return;await deleteSnapshot(id);renderSnaps()};
+  });
+ };
+ q('bk_snap_now').onclick=async()=>{
+  const ok=await createSnapshot('บันทึกด้วยตนเอง');
+  toast(ok?'✅ บันทึกจุดกู้คืนแล้ว':'บันทึกจุดกู้คืนไม่สำเร็จ');
+  renderSnaps();
+ };
+ renderSnaps();
+}
+$('fi').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{const parsed=parseBackupPayload(r.result);openImportPreview(parsed,f.name,f.size)}
+  catch(_){toast('ไฟล์ไม่ใช่ข้อมูลสำรองของแอปนี้')}
+ };
+ r.readAsText(f);
+};
+async function resetAll(){
+ if(!confirm('ล้างผังร้าน เชลล์ และสินค้าทั้งหมดในเครื่องนี้?'))return;
+ await createSnapshot('ก่อนล้างข้อมูลทั้งหมด');
+ S={name:'ร้านของฉัน',plan:null,shelves:[]};save();await dbSetSilent('state',S);
+ closeAll();clearSearch();if(typeof PEEK==='object'&&PEEK.sid)closePeek(true);if(typeof ORD_ZERO!=='undefined')ORD_ZERO=[];if(CUR)closeShelf();if(EDIT)toggleEdit();renderMap();
+ toast('ล้างข้อมูลแล้ว · กู้คืนได้จากเมนูสำรองข้อมูล',3200);
+}
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 (async()=>{await DB.open();const d=await DB.get('state');if(d&&Array.isArray(d.shelves))S=d;else loadDemo(true);renderMap()})();
@@ -880,6 +1231,29 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
  .ip-card.busy{opacity:.45;pointer-events:none}
  .ip-card img{width:100%;height:100%;object-fit:contain;display:block}
  .ip-src{position:absolute;left:2px;right:2px;bottom:2px;font-size:9px;line-height:1.2;padding:1px 3px;border-radius:4px;background:rgba(13,13,16,.72);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;pointer-events:none}
+ .bk-card{background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+ .bk-hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:8px}
+ .bk-hd .bk-hd-act{margin-left:auto;font-weight:600}
+ .bk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+ .bk-st{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+ .bk-st b{display:block;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.2}
+ .bk-st small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+ .bk-chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--txt);margin:7px 0;line-height:1.45;cursor:pointer}
+ .bk-chk input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:1px}
+ .bk-mode{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;cursor:pointer}
+ .bk-mode.on{border-color:var(--acc);background:rgba(94,158,255,.09);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+ .bk-mode input[type=radio]{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--acc)}
+ .bk-mode b{display:block;font-size:13px;margin-bottom:2px}
+ .bk-mode small{display:block;font-size:11.5px;color:var(--dim);line-height:1.4}
+ .bk-tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}
+ .bk-tag{font-size:11px;padding:3px 7px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--dim)}
+ .bk-snaps{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;margin-top:6px}
+ .bk-snap{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid var(--line)}
+ .bk-snap:first-child{border-top:none}
+ .bk-snap-info{flex:1;min-width:0}
+ .bk-snap-t{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bk-snap-m{font-size:11px;color:var(--dim);margin-top:2px}
+ .bk-snap-acts{display:flex;gap:6px;flex:none}
  </style>`);
 })();
 const pad2=n=>String(n).padStart(2,'0');
@@ -1197,6 +1571,7 @@ function lyApply(root){
  const lvs=[...new Set(pick.map(x=>x.lv))].sort((a,b)=>a-b),maxLv=Math.min(30,lvs[lvs.length-1]);
  const old=rep?lvs.reduce((a,lv)=>a+((s.levels[lv-1]||{items:[]}).items.length),0):0;
  if(old&&!confirm(`จะแทนที่สินค้าเดิม ${old} รายการ ในชั้น ${lvs.map(pad2).join(', ')} ของ "${s.name}"\nยืนยันไหม?`))return;
+ if(old)createSnapshot('ก่อนสแกน Layout '+s.name);
  while(s.levels.length<maxLv)s.levels.push({id:uid(),name:'',items:[]});
  const oldImg={};allItems().forEach(x=>{if(x.p.code&&x.p.img)oldImg[x.p.code]=x.p.img});
  lvs.forEach(lv=>{const L=s.levels[lv-1];if(!L)return;if(rep)L.items=[];
@@ -2354,8 +2729,7 @@ function openMenu(){
   ${mi('spark','AI อ่าน Layout',ai?'เปิดใช้อยู่':'ยังไม่เปิด · ตอนนี้ใช้ตัวอ่านออฟไลน์','openAI()')}
   ${mi('image','ดึงรูปสินค้าอัตโนมัติ',imgW?'เชื่อมต่อ Worker แล้ว':'ยังไม่ตั้งค่า · ใส่ลิงก์ Cloudflare Worker','openImgCfg()')}
   ${mi('image','เปลี่ยนรูปแบบแปลน','ตำแหน่งเชลล์เดิมยังอยู่',"closeAll();$('fp').click()")}
-  ${mi('download','สำรองข้อมูลเป็นไฟล์','เก็บไว้เผื่อข้อมูลหาย หรือย้ายไปเครื่องอื่น','exportData()')}
-  ${mi('upload','นำเข้าไฟล์สำรอง','ข้อมูลในเครื่องนี้จะถูกแทนที่',"closeAll();$('fi').click()")}
+  ${mi('download','สำรอง · นำเข้า · ส่งต่อข้อมูล',backupSubText(),'openBackup()')}
   ${mi('trash','ล้างข้อมูลทั้งหมด','','resetAll()')}`,{morph:true});
  md.querySelector('#m_n').onchange=e=>{S.name=e.target.value.trim()||'ผังร้าน';save();renderMap()};
 }
@@ -2364,6 +2738,7 @@ function importOld(){
  const fromLS=()=>{try{return JSON.parse(localStorage.getItem('sp_state'))}catch(e){return null}};
  const use=d=>{if(!d||!Array.isArray(d.shelves)||!d.shelves.length)return toast('ไม่พบข้อมูลของแอปเดิมในเครื่อง/เบราว์เซอร์นี้',3000);
   if(!confirm(`พบข้อมูลแอปเดิม ${d.shelves.length} เชลล์\nคัดลอกมาใช้ในเวอร์ชันทดลอง? (แอปเดิมไม่ถูกแก้ไข)`))return;
+  createSnapshot('ก่อนดึงข้อมูลแอปเดิม');
   applyState(JSON.parse(JSON.stringify(d)),'✅ ดึงข้อมูลเดิมแล้ว · ลองค้นหาได้เลย')};
  try{const r=indexedDB.open('shelf_planner',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
   r.onsuccess=()=>{try{const g=r.result.transaction('kv').objectStore('kv').get('state');g.onsuccess=()=>use(g.result||fromLS());g.onerror=()=>use(fromLS())}catch(e){use(fromLS())}};
@@ -2371,6 +2746,7 @@ function importOld(){
 }
 function loadDemo(silent){
  if(!silent&&!confirm('โหลดร้านตัวอย่าง? ข้อมูลในเวอร์ชันทดลองนี้จะถูกแทนที่'))return;
+ if(!silent)createSnapshot('ก่อนโหลดร้านตัวอย่าง');
  const d=buildDemo();if(silent){S=d;save();return}
  applyState(d,'🎮 โหลดร้านตัวอย่างแล้ว · ลองพิมพ์ “โค้ก” ดูสิ');
 }
